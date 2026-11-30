@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import auditService from '../services/auditService';
 import dashboardService, { EMPTY_STATS } from '../services/dashboardService';
+import predictionService from '../services/predictionService';
+import { apiErrorMessage } from '../services/userService';
 import DonutChart from '../components/charts/DonutChart';
 import TrendLineChart from '../components/charts/TrendLineChart';
 import {
@@ -17,25 +19,48 @@ import {
   ArrowRight,
   TrendingUp,
   Activity,
-  Calendar
+  Calendar,
+  RefreshCw
 } from 'lucide-react';
 
 export const Dashboard = () => {
   const { user } = useAuth();
   const [stats, setStats] = useState(EMPTY_STATS);
   const [recentLogs, setRecentLogs] = useState([]);
+  const [mlStatus, setMlStatus] = useState({ checked: false, online: false, accuracy: null });
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const loadDashboard = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError('');
+
+    const [statsRes, logsRes, mlRes] = await Promise.allSettled([
+      dashboardService.getStats(),
+      auditService.getAuditLogs({ limit: 4 }),
+      predictionService.checkStatus(),
+    ]);
+
+    if (statsRes.status === 'fulfilled') {
+      setStats(statsRes.value);
+    } else {
+      setLoadError(apiErrorMessage(statsRes.reason));
+    }
+
+    if (logsRes.status === 'fulfilled') {
+      setRecentLogs(logsRes.value);
+    }
+
+    if (mlRes.status === 'fulfilled') {
+      setMlStatus(mlRes.value);
+    }
+
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
-    dashboardService
-      .getStats()
-      .then(setStats)
-      .catch((err) => console.error('Gagal memuat statistik dashboard:', err));
-
-    auditService
-      .getAuditLogs({ limit: 4 })
-      .then(setRecentLogs)
-      .catch((err) => console.warn('Audit log belum tersedia:', err.message));
-  }, []);
+    loadDashboard();
+  }, [loadDashboard]);
 
   // Time-based greeting
   const getGreeting = () => {
@@ -163,12 +188,46 @@ export const Dashboard = () => {
             <Calendar size={14} className="text-slate-400" />
             <span>{todayStr}</span>
           </div>
-          <div className="flex items-center gap-1.5 rounded-lg border border-blue-500/20 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 dark:border-blue-500/30 dark:bg-blue-950/40 dark:text-blue-400">
-            <Activity size={14} className="animate-pulse" />
-            <span>Random Forest Engine v1.2 Online</span>
+          <div
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold ${
+              !mlStatus.checked
+                ? 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
+                : mlStatus.online
+                  ? 'border-emerald-500/20 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-400'
+                  : 'border-rose-500/20 bg-rose-50 text-rose-600 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-400'
+            }`}
+          >
+            <Activity size={14} className={mlStatus.online ? 'animate-pulse' : ''} />
+            <span>
+              {!mlStatus.checked
+                ? 'Memeriksa ML Engine...'
+                : mlStatus.online
+                  ? `Random Forest Engine Online${mlStatus.accuracy ? ` (${mlStatus.accuracy}%)` : ''}`
+                  : 'ML Engine Offline'}
+            </span>
           </div>
         </div>
       </div>
+
+      {/* Error Banner with Retry */}
+      {loadError && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-50 p-4 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle size={18} className="shrink-0 text-rose-500" />
+            <span>
+              <strong>Gagal memuat data dashboard:</strong> {loadError}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-500 shrink-0"
+          >
+            <RefreshCw size={13} />
+            <span>Coba Lagi</span>
+          </button>
+        </div>
+      )}
 
       {/* Critical Alert Banner */}
       {stats.topCriticalUser && (
@@ -214,11 +273,17 @@ export const Dashboard = () => {
                 <div>
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{card.title}</span>
                   <div className="mt-1 flex items-baseline gap-1.5">
-                    <span className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-                      {card.value}
-                    </span>
-                    {card.unit && (
-                      <span className="text-xs font-bold text-slate-400">{card.unit}</span>
+                    {isLoading ? (
+                      <div className="h-7 w-16 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                    ) : (
+                      <>
+                        <span className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+                          {card.value}
+                        </span>
+                        {card.unit && (
+                          <span className="text-xs font-bold text-slate-400">{card.unit}</span>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -294,7 +359,7 @@ export const Dashboard = () => {
             </Link>
           </div>
           <div className="p-5">
-            <TrendLineChart />
+            <TrendLineChart weeklyData={stats.trendWeekly} monthlyData={stats.trendMonthly} />
           </div>
         </div>
       </div>
@@ -351,23 +416,35 @@ export const Dashboard = () => {
                 Semua
               </Link>
             </div>
-            <ul className="mt-4 space-y-3">
-              {recentLogs.map((log) => (
-                <li key={log.id} className="flex items-start gap-2.5 rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-800/50">
-                  <span
-                    className={`mt-1 h-2 w-2 rounded-full shrink-0 ${
-                      log.action.includes('FAIL') ? 'bg-rose-500' : 'bg-emerald-500'
-                    }`}
-                  />
-                  <div className="flex flex-col overflow-hidden">
-                    <span className="text-slate-800 dark:text-slate-200 truncate">
-                      <strong>{log.admin_name}</strong> — {log.action}
-                    </span>
-                    <time className="text-[10px] text-slate-400 mt-0.5">{log.created_at}</time>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {isLoading ? (
+              <div className="mt-4 space-y-2.5">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="h-12 rounded-lg bg-slate-100 dark:bg-slate-800/60 animate-pulse" />
+                ))}
+              </div>
+            ) : recentLogs.length === 0 ? (
+              <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">
+                Belum ada catatan aktivitas admin.
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {recentLogs.map((log) => (
+                  <li key={log.id} className="flex items-start gap-2.5 rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-800/50">
+                    <span
+                      className={`mt-1 h-2 w-2 rounded-full shrink-0 ${
+                        log.action.includes('FAIL') ? 'bg-rose-500' : 'bg-emerald-500'
+                      }`}
+                    />
+                    <div className="flex flex-col overflow-hidden">
+                      <span className="text-slate-800 dark:text-slate-200 truncate">
+                        <strong>{log.admin_name}</strong> — {log.action}
+                      </span>
+                      <time className="text-[10px] text-slate-400 mt-0.5">{log.created_at}</time>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>

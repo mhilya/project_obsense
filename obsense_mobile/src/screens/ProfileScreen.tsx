@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   ScrollView,
   Text,
@@ -9,11 +9,13 @@ import {
   StatusBar,
   Switch,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Logo from '../components/Logo';
 
 import CustomButton from '../components/CustomButton';
+import CustomDatePicker from '../components/CustomDatePicker';
 import MenuCard from '../components/MenuCard';
 import ChangePasswordModal from '../components/ChangePasswordModal';
 import CustomAlert, { AlertType, AlertButton } from '../components/CustomAlert';
@@ -56,11 +58,7 @@ function ProfileScreen({ navigation }: Props): React.JSX.Element {
   const [alertMessage, setAlertMessage] = useState('');
   const [alertButtons, setAlertButtons] = useState<AlertButton[]>([{ text: 'OK' }]);
 
-  useEffect(() => {
-    loadUserData();
-  }, []);
-
-  const loadUserData = async () => {
+  const loadUserData = useCallback(async () => {
     try {
       setLoading(true);
       // Use getUserProfile to get complete profile including anthropometric data
@@ -85,6 +83,28 @@ function ProfileScreen({ navigation }: Props): React.JSX.Element {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!editMode) {
+        loadUserData();
+      }
+    }, [editMode, loadUserData])
+  );
+
+  const parseIsoDate = (iso: string): Date | null => {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const [y, m, d] = iso.split('-').map(Number);
+    const parsed = new Date(y, m - 1, d);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  };
+
+  const toIsoDate = (date: Date): string => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   };
 
   const showAlert = (
@@ -570,12 +590,12 @@ function ProfileScreen({ navigation }: Props): React.JSX.Element {
                   </Pressable>
                 </View>
 
-                <Text style={styles.label}>Tanggal Lahir (YYYY-MM-DD)</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Contoh: 2000-05-10"
-                  value={editBirthDate}
-                  onChangeText={setEditBirthDate}
+                <CustomDatePicker
+                  label="Tanggal Lahir"
+                  placeholder="Pilih tanggal lahir"
+                  value={parseIsoDate(editBirthDate)}
+                  onChange={(selectedDate) => setEditBirthDate(toIsoDate(selectedDate))}
+                  maxDate={new Date()}
                 />
 
                 <Text style={styles.label}>Tinggi Badan (cm)</Text>

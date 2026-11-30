@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotification } from '../../context/NotificationContext';
 import Breadcrumbs from './Breadcrumbs';
+import AdminProfileModal from './AdminProfileModal';
 import {
   LogOut,
   User,
@@ -20,12 +22,14 @@ export const Navbar = ({
   onToggleSidebar,
   isSidebarCollapsed,
   onToggleMobileSidebar,
-  isMobileSidebarOpen
+  isMobileSidebarOpen,
+  notifications = []
 }) => {
-  const { user, logout, switchRole, isSuperAdmin } = useAuth();
+  const { user, logout, isSuperAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { confirm, showInfo } = useNotification();
+  const { confirm } = useNotification();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
 
   const handleLogout = async () => {
     const ok = await confirm({
@@ -37,12 +41,6 @@ export const Navbar = ({
     if (ok) {
       logout();
     }
-  };
-
-  const handleQuickRoleSwitch = () => {
-    const nextRole = isSuperAdmin ? 'admin' : 'super_admin';
-    switchRole(nextRole);
-    showInfo(`Role dialihkan ke: ${nextRole === 'super_admin' ? 'Super Admin' : 'Admin Klinis'}`);
   };
 
   return (
@@ -81,30 +79,29 @@ export const Navbar = ({
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
-        {/* Quick Role Switcher Button for Testing */}
-        <button
-          className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition border ${
+        {/* Role Badge */}
+        <div
+          className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold border ${
             isSuperAdmin
-              ? 'border-amber-500/30 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-400'
-              : 'border-blue-500/30 bg-blue-50 text-blue-700 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-950/40 dark:text-blue-400'
+              ? 'border-amber-500/30 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-400'
+              : 'border-blue-500/30 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/40 dark:text-blue-400'
           }`}
-          onClick={handleQuickRoleSwitch}
-          title="Klik untuk beralih role (Testing Demo)"
+          title={isSuperAdmin ? 'Role: Super Admin' : 'Role: Admin Klinis'}
         >
           {isSuperAdmin ? (
             <>
               <ShieldAlert size={14} className="text-amber-500 flex-shrink-0" />
-              <span className="hidden sm:inline">Role: Super Admin</span>
+              <span className="hidden sm:inline">Super Admin</span>
               <span className="sm:hidden text-[11px]">Super</span>
             </>
           ) : (
             <>
               <ShieldCheck size={14} className="text-blue-500 flex-shrink-0" />
-              <span className="hidden sm:inline">Role: Admin</span>
+              <span className="hidden sm:inline">Admin Klinis</span>
               <span className="sm:hidden text-[11px]">Admin</span>
             </>
           )}
-        </button>
+        </div>
 
         {/* Dark Mode Toggle */}
         <button
@@ -123,9 +120,11 @@ export const Navbar = ({
             title="Notifikasi Sistem"
           >
             <Bell size={16} />
-            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
-              2
-            </span>
+            {notifications.length > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
+                {notifications.length}
+              </span>
+            )}
           </button>
 
           {showNotifications && (
@@ -139,28 +138,52 @@ export const Navbar = ({
                   Tutup
                 </button>
               </div>
-              <ul className="mt-2 space-y-2">
-                <li className="flex items-start gap-2.5 rounded-lg bg-slate-50 p-2 text-xs dark:bg-slate-800/50">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-rose-500 shrink-0"></span>
-                  <div className="flex flex-col">
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">Anomali Terdeteksi (BMI ≥ 40)</p>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">User: Dimas Prasetyo (41.4)</span>
-                  </div>
-                </li>
-                <li className="flex items-start gap-2.5 rounded-lg bg-slate-50 p-2 text-xs dark:bg-slate-800/50">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-emerald-500 shrink-0"></span>
-                  <div className="flex flex-col">
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">Siklus 14 Hari Selesai</p>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">User: Anisa Rahmawati</span>
-                  </div>
-                </li>
-              </ul>
+              {notifications.length === 0 ? (
+                <p className="py-5 text-center text-xs text-slate-400 dark:text-slate-500">
+                  Tidak ada peringatan atau notifikasi baru.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-2 max-h-64 overflow-y-auto">
+                  {notifications.map((item) => {
+                    const dotColor =
+                      item.type === 'critical'
+                        ? 'bg-rose-500'
+                        : item.type === 'warning'
+                          ? 'bg-amber-500'
+                          : 'bg-emerald-500';
+                    return (
+                      <li key={item.id}>
+                        <Link
+                          to={item.link || '/dashboard'}
+                          onClick={() => setShowNotifications(false)}
+                          className="flex items-start gap-2.5 rounded-lg bg-slate-50 p-2 text-xs transition hover:bg-slate-100 dark:bg-slate-800/50 dark:hover:bg-slate-800"
+                        >
+                          <span className={`mt-1 h-2 w-2 rounded-full shrink-0 ${dotColor}`}></span>
+                          <div className="flex flex-col min-w-0">
+                            <p className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                              {item.title}
+                            </p>
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              {item.subtitle}
+                            </span>
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           )}
         </div>
 
         {/* User Profile */}
-        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-1 sm:px-3 sm:py-1.5 dark:border-slate-800 dark:bg-slate-800/70">
+        <button
+          type="button"
+          onClick={() => setShowProfileModal(true)}
+          title="Pengaturan Profil & Ganti Kata Sandi"
+          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-1 sm:px-3 sm:py-1.5 transition hover:border-blue-500 hover:bg-white dark:border-slate-800 dark:bg-slate-800/70 dark:hover:border-blue-400 dark:hover:bg-slate-800"
+        >
           <div className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
             <User size={14} />
           </div>
@@ -172,7 +195,7 @@ export const Navbar = ({
               {user?.role?.replace('_', ' ')}
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Logout */}
         <button
@@ -184,6 +207,11 @@ export const Navbar = ({
           <span className="hidden sm:inline">Keluar</span>
         </button>
       </div>
+
+      <AdminProfileModal
+        isOpen={showProfileModal}
+        onClose={() => setShowProfileModal(false)}
+      />
     </header>
   );
 };

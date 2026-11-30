@@ -87,6 +87,31 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   }, [user]);
 
+  // Update profil admin (nama & email)
+  const updateProfile = useCallback(async ({ name, email }) => {
+    try {
+      const res = await api.put('/auth/profile', { name, email });
+      const updatedUser = res.data.user;
+      setUser(updatedUser);
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+      return { success: true, user: updatedUser };
+    } catch (error) {
+      const message = error.response?.data?.message || 'Gagal memperbarui profil.';
+      return { success: false, message };
+    }
+  }, []);
+
+  // Ganti kata sandi admin sendiri
+  const changePassword = useCallback(async ({ currentPassword, newPassword }) => {
+    try {
+      const res = await api.put('/auth/change-password', { currentPassword, newPassword });
+      return { success: true, message: res.data?.message || 'Password berhasil diubah.' };
+    } catch (error) {
+      const message = error.response?.data?.message || 'Gagal mengubah kata sandi.';
+      return { success: false, message };
+    }
+  }, []);
+
   const isSuperAdmin = user?.role === 'super_admin';
 
   const value = {
@@ -97,6 +122,8 @@ export const AuthProvider = ({ children }) => {
     loading,
     login,
     logout,
+    updateProfile,
+    changePassword,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

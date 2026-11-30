@@ -253,13 +253,59 @@ export async function getStoredUser(): Promise<UserProfile | null> {
       return response.data.user;
     }
 
-    // Jika gagal (misal token expired), fallback ke cache
+    // Jika token tidak valid / expired, bersihkan sesi lokal
+    if (response.statusCode === 401 || response.statusCode === 404) {
+      await removeToken();
+      await removeCachedUser();
+      return null;
+    }
+
+    // Jika gagal karena jaringan (offline), fallback ke cache
     console.warn('Failed to fetch user from server, using cache');
     return await getCachedUser();
   } catch (error) {
     console.error('Error getting stored user:', error);
     // Fallback ke cache jika ada error
     return await getCachedUser();
+  }
+}
+
+/**
+ * Validasi sesi saat aplikasi dibuka (Auto-Login check).
+ * Mengembalikan true jika token masih valid (atau offline dengan cache valid),
+ * dan membersihkan sesi jika token 401/tidak ada.
+ */
+export async function validateSession(): Promise<boolean> {
+  try {
+    const token = await getToken();
+    if (!token) {
+      return false;
+    }
+
+    const response = await authenticatedRequest<MeResponse>(
+      '/auth/me',
+      token,
+      { method: 'GET' }
+    );
+
+    if (response.success && response.data?.user) {
+      await cacheUserProfile(response.data.user);
+      return true;
+    }
+
+    if (response.statusCode === 401 || response.statusCode === 404) {
+      await removeToken();
+      await removeCachedUser();
+      return false;
+    }
+
+    // Jika server sementara tidak terjangkau, izinkan masuk bila ada cache user
+    const cached = await getCachedUser();
+    return !!cached;
+  } catch (error) {
+    console.error('Error validating session:', error);
+    const cached = await getCachedUser();
+    return !!cached;
   }
 }
 

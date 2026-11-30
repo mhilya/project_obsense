@@ -1,9 +1,39 @@
 import api from './api';
+import { cachedFetch, invalidateCache } from '../utils/requestCache';
 
 export const predictionService = {
-  async getMetadata() {
-    const response = await api.get('/predict/metadata');
-    return response.data.data;
+  getMetadata() {
+    return cachedFetch(
+      'ml:metadata',
+      async () => {
+        const response = await api.get('/predict/metadata');
+        return response.data.data;
+      },
+      60000
+    );
+  },
+
+  checkStatus() {
+    return cachedFetch(
+      'ml:status',
+      async () => {
+        try {
+          const meta = await this.getMetadata();
+          return {
+            checked: true,
+            online: true,
+            accuracy: meta?.models?.scenario_a_full?.metrics?.test_accuracy ?? null,
+          };
+        } catch {
+          return {
+            checked: true,
+            online: false,
+            accuracy: null,
+          };
+        }
+      },
+      60000
+    );
   },
 
   async predictDirect(payload) {
@@ -13,6 +43,7 @@ export const predictionService = {
 
   async predictFromCycle(payload) {
     const response = await api.post('/assessments/predict', payload);
+    invalidateCache('dashboard:');
     return response.data;
   },
 };

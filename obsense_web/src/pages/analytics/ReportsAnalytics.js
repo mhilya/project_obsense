@@ -180,7 +180,7 @@ export const ReportsAnalytics = () => {
               Dinamika migrasi level risiko pasien dalam 6 periode observasi
             </p>
           </div>
-          <TrendLineChart />
+          <TrendLineChart weeklyData={stats.trendWeekly} monthlyData={stats.trendMonthly} />
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Scale, Save } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
+import useEscapeKey from '../../hooks/useEscapeKey';
 import userService, { apiErrorMessage } from '../../services/userService';
 
 const DEFAULT_FORM = {
@@ -38,6 +39,8 @@ export const UserEditModal = ({ isOpen, user, onClose, onSaveSuccess }) => {
       setFormData(DEFAULT_FORM);
     }
   }, [user, isOpen]);
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 

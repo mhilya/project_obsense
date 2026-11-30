@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,20 +8,20 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { CompositeScreenProps } from '@react-navigation/native';
+import { CompositeScreenProps, CommonActions, useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Logo from '../components/Logo';
 import LineChart from '../components/LineChart';
 import CustomButton from '../components/CustomButton';
+import CustomAlert, { AlertType, AlertButton } from '../components/CustomAlert';
 import { BottomTabParamList, RootStackParamList } from '../types/navigation';
 import { Colors } from '../theme';
 import styles from '../styles/MonitoringScreen.styles';
 import { authenticatedRequest } from '../utils/api';
-import { getToken, getUserProfile } from '../utils/authStorage';
+import { getToken, getUserProfile, logout } from '../utils/authStorage';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<BottomTabParamList, 'Monitoring'>,
@@ -77,6 +77,25 @@ export default function MonitoringScreen({ navigation }: Props) {
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [userHeight, setUserHeight] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [alertVisible, setAlertVisible] = useState(false);
+  const [alertType, setAlertType] = useState<AlertType>('info');
+  const [alertTitle, setAlertTitle] = useState('');
+  const [alertMessage, setAlertMessage] = useState('');
+  const [alertButtons, setAlertButtons] = useState<AlertButton[]>([{ text: 'OK' }]);
+
+  const showAlert = useCallback(
+    (type: AlertType, title: string, message: string, buttons?: AlertButton[]) => {
+      setAlertType(type);
+      setAlertTitle(title);
+      setAlertMessage(message);
+      setAlertButtons(
+        buttons ?? [{ text: 'OK', onPress: () => setAlertVisible(false) }]
+      );
+      setAlertVisible(true);
+    },
+    []
+  );
 
   // Helper functions
   const getObesityClassLabel = (obesityClass?: string): string => {
@@ -181,8 +200,21 @@ export default function MonitoringScreen({ navigation }: Props) {
       setError(null);
       const token = await getToken();
       if (!token) {
-        Alert.alert('Error', 'Token tidak ditemukan. Silakan login kembali.');
-        navigation.navigate('Login');
+        await logout();
+        showAlert('error', 'Sesi Berakhir', 'Token tidak ditemukan. Silakan login kembali.', [
+          {
+            text: 'OK',
+            onPress: () => {
+              setAlertVisible(false);
+              (navigation.getParent() ?? navigation).dispatch(
+                CommonActions.reset({
+                  index: 0,
+                  routes: [{ name: 'Login' }],
+                })
+              );
+            },
+          },
+        ]);
         return;
       }
 
@@ -201,10 +233,19 @@ export default function MonitoringScreen({ navigation }: Props) {
       if (!result.success) {
         // Handle 401 Unauthorized - expired or invalid token
         if (result.statusCode === 401) {
-          Alert.alert('Sesi Berakhir', 'Silakan login kembali.', [
+          await logout();
+          showAlert('error', 'Sesi Berakhir', 'Silakan login kembali.', [
             {
               text: 'OK',
-              onPress: () => navigation.navigate('Login'),
+              onPress: () => {
+                setAlertVisible(false);
+                (navigation.getParent() ?? navigation).dispatch(
+                  CommonActions.reset({
+                    index: 0,
+                    routes: [{ name: 'Login' }],
+                  })
+                );
+              },
             },
           ]);
           return;
@@ -232,11 +273,13 @@ export default function MonitoringScreen({ navigation }: Props) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [navigation]);
+  }, [navigation, showAlert]);
 
-  useEffect(() => {
-    fetchAssessments();
-  }, [fetchAssessments]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchAssessments();
+    }, [fetchAssessments])
+  );
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -718,6 +761,14 @@ export default function MonitoringScreen({ navigation }: Props) {
           )}
         </ScrollView>
       </View>
+
+      <CustomAlert
+        visible={alertVisible}
+        type={alertType}
+        title={alertTitle}
+        message={alertMessage}
+        buttons={alertButtons}
+      />
     </>
   );
 }

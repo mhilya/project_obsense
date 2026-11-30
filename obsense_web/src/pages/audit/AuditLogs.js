@@ -4,6 +4,7 @@ import auditService from '../../services/auditService';
 import { apiErrorMessage } from '../../services/userService';
 import exportToCSV from '../../utils/exportCsv';
 import { useNotification } from '../../context/NotificationContext';
+import useEscapeKey from '../../hooks/useEscapeKey';
 import {
   FileSpreadsheet,
   X,
@@ -15,6 +16,8 @@ export const AuditLogs = () => {
   const { showSuccess, showError } = useNotification();
   const [logs, setLogs] = useState([]);
   const [selectedLog, setSelectedLog] = useState(null);
+
+  useEscapeKey(Boolean(selectedLog), () => setSelectedLog(null));
 
   const loadLogs = useCallback(async () => {
     try {
