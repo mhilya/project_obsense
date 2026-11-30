@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.base,
-    paddingTop: Spacing.base,
+    paddingTop: Spacing.sm,
     paddingBottom: Spacing.base,
     backgroundColor: Colors.white,
     borderBottomWidth: 1,
