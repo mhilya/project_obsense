@@ -18,7 +18,7 @@ import LineChart from '../components/LineChart';
 import CustomButton from '../components/CustomButton';
 import CustomAlert, { AlertType, AlertButton } from '../components/CustomAlert';
 import { BottomTabParamList, RootStackParamList } from '../types/navigation';
-import { Colors } from '../theme';
+import { Colors, Spacing } from '../theme';
 import styles from '../styles/MonitoringScreen.styles';
 import { authenticatedRequest } from '../utils/api';
 import { getToken, getUserProfile, logout } from '../utils/authStorage';
@@ -153,11 +153,10 @@ export default function MonitoringScreen({ navigation }: Props) {
 
   const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
   };
 
   const getPeriodDays = (period: string): number => {
@@ -708,9 +707,13 @@ export default function MonitoringScreen({ navigation }: Props) {
 
                 {/* Table Body */}
                 {filteredAssessments.slice(0, 10).map((assessment, index) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={assessment.id}
-                    style={styles.tableRow}
+                    style={({ pressed }) => [
+                      styles.tableRow,
+                      index === 0 && { borderTopWidth: 1, borderTopColor: Colors.border },
+                      pressed && { backgroundColor: Colors.backgroundDark }
+                    ]}
                     onPress={() => {
                       navigation.navigate('AssessmentResult', {
                         assessmentId: assessment.id,
@@ -754,7 +757,13 @@ export default function MonitoringScreen({ navigation }: Props) {
                         </Text>
                       </View>
                     </View>
-                  </TouchableOpacity>
+                    <Icon 
+                      name="chevron-right" 
+                      size={20} 
+                      color={Colors.textMuted}
+                      style={{ marginLeft: Spacing.xs }}
+                    />
+                  </Pressable>
                 ))}
               </View>
             </View>

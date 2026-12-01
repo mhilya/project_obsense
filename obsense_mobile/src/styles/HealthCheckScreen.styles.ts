@@ -13,7 +13,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.base,
-    paddingTop: Spacing.xl + Spacing.sm, // Menambahkan padding top agar tombol lebih rendah
+    paddingTop: Spacing.xxl + Spacing.base, // Consistent header padding across all screens
     paddingBottom: Spacing.base,
     backgroundColor: Colors.white,
     borderBottomWidth: 1,

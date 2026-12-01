@@ -13,7 +13,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.base,
-    paddingTop: Spacing.xl + Spacing.sm, // Menambahkan padding top agar tombol lebih rendah
+    paddingTop: Spacing.xxl + Spacing.base, // Consistent header padding across all screens
     paddingBottom: Spacing.base,
     backgroundColor: Colors.white,
     borderBottomWidth: 1,
@@ -272,9 +272,13 @@ const styles = StyleSheet.create({
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.base,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.md,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
+    backgroundColor: Colors.white,
+    minHeight: 56, // Minimum touch target size
   },
   tableHeader: {
     fontSize: FontSize.xs,

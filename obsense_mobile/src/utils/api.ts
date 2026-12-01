@@ -7,8 +7,14 @@
 // Android Emulator: http://10.0.2.2:4000/api
 // iOS Simulator: http://localhost:4000/api
 // Device fisik (same WiFi): http://<IP_LAN_LAPTOP>:4000/api
+
+// PILIH SALAH SATU:
+// - Jika HP dan Laptop di WiFi yang sama: gunakan 10.10.1.194
+// - Jika HP terhubung via Hotspot Laptop: gunakan 192.168.137.1
 export const API_BASE_URL = __DEV__
-  ? 'http://10.0.2.2:4000/api'  // Development - Android Emulator (ganti sesuai kebutuhan)
+  // ? 'http://10.10.1.194:4000/api'  // Development - HP fisik (same WiFi)
+  ? 'http://192.168.137.1:4000/api'  // Development - HP via Hotspot Laptop
+  // ? 'http://10.0.2.2:4000/api'  // Development - Android Emulator
   : 'https://api.obsense.com/api'; // Production
 
 const DEFAULT_TIMEOUT_MS = 15000;
