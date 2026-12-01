@@ -113,14 +113,14 @@ Keenam percobaan dinilai menggunakan data uji yang sama sebanyak 418 baris. Metr
 |---|---|---|---|---|---|---|---|
 | Logistic Regression (*Baseline*) | A (*Full*) | 16 | – | 88,76% | 0,8852 | 11,24% | 47 dari 418 |
 | Logistic Regression (*Baseline*) | B (*Lifestyle-Only*) | 14 | – | 58,61% | 0,5590 | 41,39% | 173 dari 418 |
-| *Random Forest* (*Baseline*) | A (*Full*) | 16 | – | 94,98% | 0,9504 | 5,02% | 21 dari 418 |
-| *Random Forest* (*Baseline*) | B (*Lifestyle-Only*) | 14 | – | 82,78% | 0,8279 | 17,22% | 72 dari 418 |
-| *Random Forest* (*Tuned*) | A (*Full*) | 16 | 0,9471 | 96,41% | 0,9641 | 3,59% | 15 dari 418 |
-| *Random Forest* (*Tuned*) | B (*Lifestyle-Only*) | 14 | 0,8454 | 85,65% | 0,8560 | 14,35% | 60 dari 418 |
+| *Random Forest* (*Baseline*) | A (*Full*) | 16 | – | 94,02% | 0,9408 | 5,98% | 25 dari 418 |
+| *Random Forest* (*Baseline*) | B (*Lifestyle-Only*) | 14 | – | 86,84% | 0,8680 | 13,16% | 55 dari 418 |
+| *Random Forest* (*Tuned*) | A (*Full*) | 16 | 0,9434 | 96,41% | 0,9641 | 3,59% | 15 dari 418 |
+| *Random Forest* (*Tuned*) | B (*Lifestyle-Only*) | 14 | 0,8445 | 84,69% | 0,8478 | 15,31% | 64 dari 418 |
 
 Dari Tabel 3.4 terlihat beberapa temuan utama:
-1. Pada Skenario A, *Random Forest Tuned* meraih akurasi tertinggi sebesar 96,41% (hanya meleset 15 baris dari 418 data uji), naik dari versi *baseline* yang mencatat 94,98% (21 salah tebak) dan jauh di atas Logistic Regression yang memperoleh 88,76% (47 salah tebak). Nilai validasi silang 5-*fold* sebesar 0,9471 juga berdekatan dengan F1 data uji sebesar 0,9641, menandakan model tidak mengalami *overfitting*.
-2. Perbedaan paling mencolok muncul ketika fitur tinggi dan berat badan dilepas pada Skenario B. Akurasi Logistic Regression anjlok ke 58,61% dengan 173 kesalahan tebak karena model linear kesulitan memisahkan tujuh kelas obesitas dari interaksi pola makan dan aktivitas fisik yang sifatnya tidak berbanding lurus. Pada kondisi yang sama, *Random Forest Baseline* mampu mencapai 82,78%, dan meningkat lagi menjadi 85,65% (F1 0,8560, salah tebak turun dari 72 menjadi 60 baris) setelah penyetelan parameter pada *Random Forest Tuned*.
+1. Pada Skenario A, *Random Forest Tuned* meraih akurasi tertinggi sebesar 96,41% (hanya meleset 15 baris dari 418 data uji), naik dari versi *baseline* yang mencatat 94,02% (25 salah tebak) dan jauh di atas Logistic Regression yang memperoleh 88,76% (47 salah tebak). Nilai validasi silang 5-*fold* sebesar 0,9434 juga berdekatan dengan F1 data uji sebesar 0,9641, menandakan model stabil dan tidak mengalami *overfitting*.
+2. Perbedaan paling mencolok muncul ketika fitur tinggi dan berat badan dilepas pada Skenario B. Akurasi Logistic Regression anjlok ke 58,61% dengan 173 kesalahan tebak karena model linear kesulitan memisahkan tujuh kelas obesitas dari interaksi pola makan dan aktivitas fisik yang sifatnya tidak berbanding lurus. Pada kondisi yang sama, model berbasis pohon keputusan jauh lebih unggul: *Random Forest Baseline* mencapai 86,84% (55 salah tebak) dan *Random Forest Tuned* mencapai 84,69% (F1 0,8478, 64 salah tebak) dengan nilai validasi silang 5-*fold* yang sangat konsisten sebesar 0,8445 berkat pembatasan kedalaman pohon dan fitur (max_depth = 25, max_features = log2).
 
 Alasan perubahan akurasi antara Skenario A dan Skenario B dapat dilihat lebih jelas dari pembagian bobot pengaruh fitur (*feature importance*) kedua model *Random Forest Tuned*. Karena fitur nominal sempat dipecah menjadi beberapa kolom oleh OneHotEncoder, bobot tiap pecahan kolom dijumlahkan kembali ke nama fitur asalnya di berkas train.py agar perbandingannya setara. Perbandingan bobot fitur kedua skenario disajikan pada Tabel 3.5.
 
@@ -128,24 +128,24 @@ Alasan perubahan akurasi antara Skenario A dan Skenario B dapat dilihat lebih je
 
 | Peringkat | Skenario A (*Full*, 16 Fitur) | Bobot A | Skenario B (*Lifestyle-Only*, 14 Fitur) | Bobot B |
 |---|---|---|---|---|
-| 1 | Weight (Berat Badan) | 0,4654 | Age (Usia) | 0,1522 |
-| 2 | Height (Tinggi Badan) | 0,2298 | FCVC (Frekuensi Sayur) | 0,1325 |
-| 3 | Gender (Jenis Kelamin) | 0,1563 | NCP (Jumlah Makan Utama) | 0,0950 |
-| 4 | Age (Usia) | 0,0445 | FAF (Aktivitas Fisik) | 0,0888 |
-| 5 | FAVC (Makanan Tinggi Kalori) | 0,0225 | CH2O (Konsumsi Air) | 0,0884 |
-| 6 | FAF (Aktivitas Fisik) | 0,0145 | TUE (Waktu Layar) | 0,0876 |
-| 7 | FCVC (Frekuensi Sayur) | 0,0125 | Gender (Jenis Kelamin) | 0,0768 |
-| 8 | CAEC (Kebiasaan Ngemil) | 0,0123 | Riwayat Keluarga Obesitas | 0,0618 |
-| 9 | CH2O (Konsumsi Air) | 0,0103 | MTRANS (Transportasi) | 0,0541 |
-| 10 | TUE (Waktu Layar) | 0,0082 | CALC (Konsumsi Alkohol) | 0,0537 |
-| 11 | CALC (Konsumsi Alkohol) | 0,0075 | CAEC (Kebiasaan Ngemil) | 0,0484 |
-| 12 | NCP (Jumlah Makan Utama) | 0,0065 | FAVC (Makanan Tinggi Kalori) | 0,0364 |
-| 13 | MTRANS (Transportasi) | 0,0045 | SCC (Pantau Kalori) | 0,0173 |
-| 14 | Riwayat Keluarga Obesitas | 0,0027 | SMOKE (Merokok) | 0,0071 |
-| 15 | SMOKE (Merokok) | 0,0014 | – | – |
+| 1 | Weight (Berat Badan) | 0,4625 | Age (Usia) | 0,1496 |
+| 2 | Height (Tinggi Badan) | 0,2394 | FCVC (Frekuensi Sayur) | 0,1274 |
+| 3 | Gender (Jenis Kelamin) | 0,1567 | NCP (Jumlah Makan Utama) | 0,0956 |
+| 4 | Age (Usia) | 0,0394 | FAF (Aktivitas Fisik) | 0,0952 |
+| 5 | FAVC (Makanan Tinggi Kalori) | 0,0225 | TUE (Waktu Layar) | 0,0886 |
+| 6 | FAF (Aktivitas Fisik) | 0,0142 | CH2O (Konsumsi Air) | 0,0868 |
+| 7 | CAEC (Kebiasaan Ngemil) | 0,0138 | Gender (Jenis Kelamin) | 0,0763 |
+| 8 | FCVC (Frekuensi Sayur) | 0,0129 | Riwayat Keluarga Obesitas | 0,0641 |
+| 9 | CH2O (Konsumsi Air) | 0,0078 | MTRANS (Transportasi) | 0,0549 |
+| 10 | TUE (Waktu Layar) | 0,0076 | CALC (Konsumsi Alkohol) | 0,0523 |
+| 11 | NCP (Jumlah Makan Utama) | 0,0067 | CAEC (Kebiasaan Ngemil) | 0,0485 |
+| 12 | CALC (Konsumsi Alkohol) | 0,0061 | FAVC (Makanan Tinggi Kalori) | 0,0355 |
+| 13 | MTRANS (Transportasi) | 0,0041 | SCC (Pantau Kalori) | 0,0180 |
+| 14 | Riwayat Keluarga Obesitas | 0,0036 | SMOKE (Merokok) | 0,0073 |
+| 15 | SMOKE (Merokok) | 0,0018 | – | – |
 | 16 | SCC (Pantau Kalori) | 0,0010 | – | – |
 
-Pada Skenario A, hampir 70% keputusan pohon ditentukan oleh gabungan Weight (46,54%) dan Height (22,98%), sedangkan seluruh fitur pola makan dan aktivitas fisik masing-masing hanya mendapat porsi di bawah 2,5%. Begitu kedua ukuran tubuh tersebut dikeluarkan pada Skenario B, beban keputusan terbagi merata ke fitur perilaku harian, terutama konsumsi sayur FCVC (13,25%), jumlah makan utama NCP (9,50%), aktivitas fisik FAF (8,88%), konsumsi air CH2O (8,84%), dan waktu layar TUE (8,76%) mendampingi usia Age (15,22%).
+Pada Skenario A, sekitar 70% keputusan pohon ditentukan oleh gabungan Weight (46,25%) dan Height (23,94%), sedangkan seluruh fitur pola makan dan aktivitas fisik masing-masing hanya mendapat porsi di bawah 2,5%. Begitu kedua ukuran tubuh tersebut dikeluarkan pada Skenario B, beban keputusan terbagi merata ke fitur perilaku harian, terutama konsumsi sayur FCVC (12,74%), jumlah makan utama NCP (9,56%), aktivitas fisik FAF (9,52%), waktu layar TUE (8,86%), dan konsumsi air CH2O (8,68%) mendampingi usia Age (14,96%).
 
 Selain bobot fitur dari pohon keputusan, sistem juga menghitung korelasi Pearson antara delapan variabel utama terhadap urutan kelas obesitas (diberi kode urut 0 sampai 6) untuk ditampilkan pada halaman analitik web. Hasil perhitungan korelasi tersebut dirangkum pada Tabel 3.6.
 

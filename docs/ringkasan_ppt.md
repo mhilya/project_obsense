@@ -48,7 +48,7 @@ Panduan isi **13 slide** siap salin ke PowerPoint/Canva, dilengkapi **Naskah Pen
 
 ## Slide 4 — Arsitektur Sistem (*Polyglot Microservices*)
 - **Klien:** Web Admin (**React 19**) & Aplikasi Mobile (**React Native 0.87 + TypeScript**).
-- **Satu Pintu Masuk:** **API *Gateway*** (Express.js, port `4000`) + autentikasi **JWT Bearer**.
+- **Satu Pintu Masuk:** **API *Gateway*** (Express.js, port `4000`) + autentikasi **JWT Bearer**, *CORS Whitelist*, *Security Headers*, dan *Rate Limiter* (`429`).
 - **5 Layanan Node.js (Express.js):**
   - `auth-service` (`:4001`) — Login, register, OTP reset sandi, kelola admin
   - `user-service` (`:4002`) — Profil fisik & demografi pasien
@@ -139,17 +139,17 @@ Panduan isi **13 slide** siap salin ke PowerPoint/Canva, dilengkapi **Naskah Pen
 |---|---|---:|---:|---:|
 | Logistic Regression (*Baseline*) | A (*Full*) | 88,76% | 0,8852 | 47 |
 | Logistic Regression (*Baseline*) | B (*Lifestyle*) | 58,61% | 0,5590 | 173 |
-| *Random Forest* (*Baseline*) | A (*Full*) | 94,98% | 0,9504 | 21 |
-| *Random Forest* (*Baseline*) | B (*Lifestyle*) | 82,78% | 0,8279 | 72 |
+| *Random Forest* (*Baseline*) | A (*Full*) | 94,02% | 0,9408 | 25 |
+| *Random Forest* (*Baseline*) | B (*Lifestyle*) | 86,84% | 0,8680 | 55 |
 | ***Random Forest* (*Tuned*)** | **A (*Full*)** | **96,41%** | **0,9641** | **15** |
-| ***Random Forest* (*Tuned*)** | **B (*Lifestyle*)** | **85,65%** | **0,8560** | **60** |
+| ***Random Forest* (*Tuned*)** | **B (*Lifestyle*)** | **84,69%** | **0,8478** | **64** |
 
-- **Temuan Kunci:** Di Skenario B, Logistic Regression turun drastis ke **58,61%**, sedangkan *Random Forest Tuned* bertahan di **85,65%**.
-- **Bobot Fitur:** Skenario A didominasi *Weight* (46,5%) & *Height* (23,0%); Skenario B menonjolkan **Usia/Age (15,2%)**, **Sayur/FCVC (13,3%)**, **Makan Utama/NCP (9,5%)**, **Olahraga/FAF (8,9%)**, **Air/CH2O (8,8%)**, dan **Layar/TUE (8,8%)**.
+- **Temuan Kunci:** Di Skenario B, Logistic Regression turun drastis ke **58,61%**, sedangkan *Random Forest Tuned* bertahan stabil di **84,69%** (CV 5-Fold `0,8445`).
+- **Bobot Fitur:** Skenario A didominasi *Weight* (46,3%) & *Height* (23,9%); Skenario B menonjolkan **Usia/Age (15,0%)**, **Sayur/FCVC (12,7%)**, **Makan Utama/NCP (9,6%)**, **Olahraga/FAF (9,5%)**, **Layar/TUE (8,9%)**, dan **Air/CH2O (8,7%)**.
 - **Saran Visual:** Tabel hasil di atas + *screenshot* grafik *Feature Importance* dari halaman Analitik Web.
 
 **Naskah Penjelasan Presenter:**
-> "Ini adalah hasil pengujian enam percobaan model pada 418 data uji. Pada Skenario A, *Random Forest Tuned* mencapai akurasi tertinggi 96,41% dengan hanya 15 salah tebak, mengungguli versi *baseline* 94,98% dan Logistic Regression 88,76%. Perbedaan paling jelas terlihat di Skenario B saat tinggi dan berat badan dilepas: akurasi Logistic Regression anjlok ke 58,61% dengan 173 kesalahan karena pola kebiasaan sifatnya tidak linear, sementara *Random Forest Tuned* tetap kuat di 85,65%. Dari bobot fiturnya juga terbukti, di Skenario A hampir 70% keputusan didominasi berat dan tinggi badan, sedangkan di Skenario B bobot tersebar merata ke konsumsi sayur, jumlah makan, aktivitas fisik, air minum, dan waktu layar."
+> "Ini adalah hasil pengujian enam percobaan model pada 418 data uji. Pada Skenario A, *Random Forest Tuned* mencapai akurasi tertinggi 96,41% dengan hanya 15 salah tebak, mengungguli versi *baseline* 94,02% dan Logistic Regression 88,76%. Perbedaan paling jelas terlihat di Skenario B saat tinggi dan berat badan dilepas: akurasi Logistic Regression anjlok ke 58,61% dengan 173 kesalahan karena pola kebiasaan sifatnya tidak linear, sementara *Random Forest Tuned* tetap stabil di 84,69% sejalan dengan validasi silang 0,8445. Dari bobot fiturnya juga terbukti, di Skenario A sekitar 70% keputusan didominasi berat dan tinggi badan, sedangkan di Skenario B bobot tersebar merata ke konsumsi sayur, jumlah makan, aktivitas fisik, waktu layar, dan air minum."
 
 ---
 
@@ -181,7 +181,7 @@ Panduan isi **13 slide** siap salin ke PowerPoint/Canva, dilengkapi **Naskah Pen
 ## Slide 12 — Implementasi *Web Admin* (React)
 - **8 Modul Utama (Role *Admin* & *Super Admin*):**
   1. *Dashboard* (KPI, grafik 7 kelas, peringatan kasus kritis)
-  2. Manajemen Pengguna (CRUD, *soft-delete* & *restore*, detail pasien)
+  2. Manajemen Pengguna (CRUD, *Quick Test* 3 langkah, *soft-delete*, *restore* & hapus permanen)
   3. Manajemen Data (log harian, siklus 14 hari, jalankan prediksi ML, ekspor CSV)
   4. Laporan & Analitik (perbandingan A/B, *Feature Importance*, *Correlation Heatmap*, cetak PDF)
   5. **Evaluasi Klinis Admin** (*append-only* → langsung tampil di *mobile* pasien)
@@ -197,7 +197,7 @@ Panduan isi **13 slide** siap salin ke PowerPoint/Canva, dilengkapi **Naskah Pen
 
 ## Slide 13 — Kesimpulan & Saran
 - **Kesimpulan:**
-  1. *Random Forest Tuned* mencapai akurasi **96,41%** (Skenario A) dan **85,65%** (Skenario B) dengan penjelasan lokal **SHAP**.
+  1. *Random Forest Tuned* mencapai akurasi **96,41%** (Skenario A) dan **84,69%** (Skenario B) dengan penjelasan lokal **SHAP**.
   2. Arsitektur **Polyglot Microservices** (API *Gateway* + 5 Express.js + 1 Python Flask + 5 MySQL DB) berjalan terpadu melayani Web Admin dan Aplikasi Mobile.
   3. Siklus 14 hari, prediksi *dual-scenario*, rekomendasi *rule-based*, dan **evaluasi klinis Web → Mobile** tersinkronisasi penuh.
 - **Saran Pengembangan:**
@@ -207,7 +207,7 @@ Panduan isi **13 slide** siap salin ke PowerPoint/Canva, dilengkapi **Naskah Pen
 - **Penutup:** Terima Kasih — Sesi Demo & Tanya Jawab.
 
 **Naskah Penjelasan Presenter:**
-> "Sebagai penutup, dapat disimpulkan bahwa model *Random Forest Tuned* yang kami kembangkan mampu mencapai akurasi 96,41% untuk skenario penuh dan 85,65% untuk skenario gaya hidup saja, dilengkapi penjelasan SHAP dan rekomendasi *rule-based*. Seluruh layanan telah terhubung secara utuh dalam arsitektur *polyglot microservices* yang melayani aplikasi *mobile* pasien dan *web admin* secara bersamaan. Untuk pengembangan ke depan, sistem dapat diperkuat dengan dataset masyarakat Indonesia, notifikasi pengingat harian, integrasi sensor *wearable*, serta pemasangan ke *server cloud*. Sekian presentasi dari kelompok kami, terima kasih atas perhatiannya, selanjutnya kami siap melanjutkan ke sesi demo dan tanya jawab."
+> "Sebagai penutup, dapat disimpulkan bahwa model *Random Forest Tuned* yang kami kembangkan mampu mencapai akurasi 96,41% untuk skenario penuh dan 84,69% untuk skenario gaya hidup saja, dilengkapi penjelasan SHAP dan rekomendasi *rule-based*. Seluruh layanan telah terhubung secara utuh dalam arsitektur *polyglot microservices* yang melayani aplikasi *mobile* pasien dan *web admin* secara bersamaan. Untuk pengembangan ke depan, sistem dapat diperkuat dengan dataset masyarakat Indonesia, notifikasi pengingat harian, integrasi sensor *wearable*, serta pemasangan ke *server cloud*. Sekian presentasi dari kelompok kami, terima kasih atas perhatiannya, selanjutnya kami siap melanjutkan ke sesi demo dan tanya jawab."
 
 
 ---

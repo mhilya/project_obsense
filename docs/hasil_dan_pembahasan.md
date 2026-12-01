@@ -57,7 +57,7 @@ Fungsi pemanggilan API tidak ditulis langsung di halaman, tetapi dipisah ke dala
 
 Bagian *server* ObeSense dibagi menjadi beberapa layanan kecil (*microservices*) yang masing-masing berjalan di port sendiri. Setiap layanan dibangun dengan Node.js dan *framework* Express.js, dan hanya mengurus satu jenis data, misalnya autentikasi atau asesmen. Jika salah satu layanan perlu diperbaiki, layanan yang lain tetap bisa berjalan.
 
-Website dan aplikasi *mobile* tidak memanggil layanan tersebut satu per satu. Semua permintaan dikirim ke API *Gateway* di port 4000, kemudian *gateway* meneruskannya ke layanan yang sesuai berdasarkan awalan alamatnya. Proses penerusan ini memakai pustaka http-proxy-middleware. Jika layanan tujuan sedang mati, *gateway* akan membalas dengan status 502 dan pesan bahwa layanan tidak tersedia. Pembagian alamat pada *gateway* dapat dilihat pada Tabel 2.3.
+Website dan aplikasi *mobile* tidak memanggil layanan tersebut satu per satu. Semua permintaan dikirim ke API *Gateway* di port 4000, kemudian *gateway* meneruskannya ke layanan yang sesuai berdasarkan awalan alamatnya. Proses penerusan ini memakai pustaka http-proxy-middleware. API *Gateway* juga dilengkapi pembatasan asal permintaan (CORS *whitelist*), *security headers* (seperti X-Frame-Options dan Referrer-Policy), serta *rate limiter* yang menolak permintaan berlebih dengan kode 429. Jika layanan tujuan sedang mati, *gateway* akan membalas dengan status 502 dan pesan bahwa layanan tidak tersedia. Pembagian alamat pada *gateway* dapat dilihat pada Tabel 2.3.
 
 **Tabel 2.3 Pembagian *Service* pada *Backend* ObeSense**
 
@@ -97,9 +97,9 @@ Layanan ini memuat dua model *Random Forest* dengan parameter hasil penyetelan (
 | min_samples_leaf                    | 2                     | 1                               |
 | max_features                        | None                  | log2                            |
 | class_weight                        | balanced              | balanced_subsample              |
-| Akurasi data uji                    | 96,41%                | 85,65%                          |
-| F1-score (*weighted*) data uji    | 0,9641                | 0,8560                          |
-| F1-score validasi silang 5-*fold* | 0,9471                | 0,8454                          |
+| Akurasi data uji                    | 96,41%                | 84,69%                          |
+| F1-score (*weighted*) data uji    | 0,9641                | 0,8478                          |
+| F1-score validasi silang 5-*fold* | 0,9434                | 0,8445                          |
 
 Prediction-service menyediakan tiga *endpoint*, yaitu GET /health untuk mengecek status layanan, GET /api/predict/metadata untuk mengambil informasi dataset, hasil eksperimen, *feature importance*, dan korelasi fitur, serta POST /api/predict untuk menjalankan prediksi. *Endpoint* metadata dipakai oleh halaman Laporan dan Analitik di *web admin* untuk menampilkan grafik performa model.
 
@@ -662,9 +662,11 @@ Rincian seluruh *endpoint* yang tersedia pada sistem, beserta metode HTTP, layan
 | PUT | /api/users/:id | user-service | Admin | Memperbarui data profil pasien tertentu. |
 | DELETE | /api/users/:id | user-service | Admin | Menonaktifkan sementara data pasien (*soft-delete*). |
 | POST | /api/users/:id/restore | user-service | Admin | Memulihkan kembali data pasien yang terhapus sementara. |
+| DELETE | /api/users/:id/permanent | user-service | Admin | Menghapus data pasien secara permanen dari user_db. |
 | GET | /api/cycles | assessment-service | User, Admin | Menampilkan daftar siklus pemantauan 14 hari. |
 | POST | /api/cycles | assessment-service | User, Admin | Membuka siklus pemantauan 14 hari baru. |
 | GET | /api/cycles/current | assessment-service | User, Admin | Mengambil siklus pemantauan yang sedang berjalan. |
+| DELETE | /api/cycles/purge-user/:userId | assessment-service | Admin | Menghapus seluruh data siklus, log harian, dan asesmen milik pasien tertentu. |
 | GET | /api/cycles/daily-logs | assessment-service | User, Admin | Menampilkan daftar catatan kebiasaan harian pada siklus. |
 | POST | /api/cycles/daily-logs | assessment-service | User, Admin | Menyimpan catatan kebiasaan harian dan memperbarui agregasi siklus. |
 | PUT | /api/cycles/daily-logs/:id | assessment-service | User, Admin | Mengubah isi catatan kebiasaan harian tertentu. |
@@ -877,7 +879,7 @@ Begitu berhasil masuk, pengelola diarahkan ke halaman *Dashboard*. Bagian atas m
 
 ### 2.7.3 Halaman Manajemen Pengguna
 
-Daftar seluruh pasien dikelola melalui halaman Manajemen Pengguna. Tabel utama memuat nama dan email pasien, jenis kelamin beserta usia, tinggi dan berat badan, nilai BMI, lencana kategori obesitas, serta status keaktifan akun. Pengelola dapat mencari pasien melalui kotak pencarian, menambah pasien baru, mengubah data antropometri lewat jendela modal, mengunduh daftar pasien ke berkas CSV, atau menghapus data sementara (*soft-delete*). Tersedia juga tombol penyaring untuk memunculkan akun yang terhapus sementara sehingga datanya dapat dipulihkan kembali. Ketika tombol detail pada baris pasien ditekan, muncul modal rincian yang menampilkan hasil prediksi model beserta tombol untuk memicu analisis *Random Forest* secara langsung.
+Daftar seluruh pasien dikelola melalui halaman Manajemen Pengguna. Tabel utama memuat nama dan email pasien, jenis kelamin beserta usia, tinggi dan berat badan, nilai BMI, lencana kategori obesitas, serta status keaktifan akun. Pengelola dapat mencari pasien melalui kotak pencarian, menambah pasien baru, menjalankan simulasi uji cepat (*Quick Test* tiga langkah seperti *Health Check* pada *mobile*), mengubah data antropometri lewat jendela modal, mengunduh daftar pasien ke berkas CSV, atau menghapus data sementara (*soft-delete*) maupun permanen. Tersedia juga tombol penyaring untuk memunculkan akun yang terhapus sementara sehingga datanya dapat dipulihkan kembali. Ketika tombol detail pada baris pasien ditekan, muncul modal rincian yang menampilkan hasil prediksi model beserta tombol untuk memicu analisis *Random Forest* secara langsung.
 
 > *[ Tempel Screenshot Halaman Manajemen Pengguna (/users) di sini ]*
 
@@ -897,7 +899,7 @@ Catatan kebiasaan harian pengguna selama siklus pemantauan dikelola pada halaman
 
 ### 2.7.5 Halaman Laporan dan Analitik
 
-Bagian analitik menyajikan evaluasi performa model *machine learning* dan statistik populasi pasien dalam satu layar. Empat kartu indikator di bagian atas merangkum jumlah sampel pasien, rata-rata BMI, perbandingan akurasi model *Random Forest Tuned* (96,41% pada Skenario A dan 85,65% pada Skenario B), serta fitur dengan korelasi tertinggi. Di bagian grafik, selain sebaran tujuh kelas obesitas dan tren risiko, terdapat grafik batang *feature importance* yang dilengkapi tombol pemilih antara Skenario A (*Full*) dan Skenario B (*Lifestyle-Only*), peta korelasi fitur (*correlation heatmap*), serta tabel perbandingan enam percobaan model. Pengelola juga dapat mencetak halaman ke PDF atau mengunduh ringkasan laporan dalam bentuk CSV.
+Bagian analitik menyajikan evaluasi performa model *machine learning* dan statistik populasi pasien dalam satu layar. Empat kartu indikator di bagian atas merangkum jumlah sampel pasien, rata-rata BMI, perbandingan akurasi model *Random Forest Tuned* (96,41% pada Skenario A dan 84,69% pada Skenario B), serta fitur dengan korelasi tertinggi. Di bagian grafik, selain sebaran tujuh kelas obesitas dan tren risiko, terdapat grafik batang *feature importance* yang dilengkapi tombol pemilih antara Skenario A (*Full*) dan Skenario B (*Lifestyle-Only*), peta korelasi fitur (*correlation heatmap*), serta tabel perbandingan enam percobaan model. Pengelola juga dapat mencetak halaman ke PDF atau mengunduh ringkasan laporan dalam bentuk CSV.
 
 > *[ Tempel Screenshot Halaman Laporan dan Analitik (/analytics) di sini ]*
 
