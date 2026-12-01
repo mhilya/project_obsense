@@ -43,25 +43,24 @@ export const DataManagement = () => {
     }
   };
 
-  const loadData = useCallback(async () => {
+    const loadData = useCallback(async () => {
     try {
       const [logList, cycleList, userList] = await Promise.all([
         cycleService.getDailyLogs(),
         cycleService.getCycles(),
-        userService.getUsers({ includeDeleted: 'true' })
+        userService.getUsers({ includeDeleted: 'false' })
       ]);
+      const activeIds = new Set(userList.map((u) => u.id));
       const names = {};
-      userList.forEach((u) => {
-        names[u.id] = u.name;
-      });
+      userList.forEach((u) => { names[u.id] = u.name; });
+
       const withName = (row) => ({ ...row, userName: names[row.user_id] || `Pasien #${row.user_id}` });
-      setLogs(logList.map(withName));
-      setCycles(cycleList.map(withName));
+      setLogs(logList.filter((l) => activeIds.has(l.user_id)).map(withName));
+      setCycles(cycleList.filter((c) => activeIds.has(c.user_id)).map(withName));
     } catch (err) {
       showError('Gagal memuat data: ' + apiErrorMessage(err));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [showError]);
 
   useEffect(() => {
     loadData();

@@ -403,3 +403,38 @@ exports.deleteDailyLog = async (req, res) => {
     return res.status(500).json({ message: 'Gagal menghapus log harian.' });
   }
 };
+
+// DELETE /api/cycles/purge-user/:userId 
+exports.purgeUserData = async (req, res) => {
+  try {
+    const targetUserId = Number(req.params.userId);
+    if (!targetUserId || isNaN(targetUserId)) {
+      return res.status(400).json({ message: 'userId tidak valid.' });
+    }
+
+    // Hanya boleh dipanggil oleh admin
+    const isAdmin = req.user?.type === 'admin' || req.user?.role === 'admin';
+    if (!isAdmin) {
+      return res.status(403).json({ message: 'Akses ditolak: khusus admin.' });
+    }
+
+    // Urutan penghapusan: assessments → daily_logs → assessment_cycles
+    // (foreign key constraint mengharuskan child dulu sebelum parent)
+    const [delAssessments] = await pool.query('DELETE FROM assessments WHERE user_id = ?', [targetUserId]);
+    const [delLogs] = await pool.query('DELETE FROM daily_logs WHERE user_id = ?', [targetUserId]);
+    const [delCycles] = await pool.query('DELETE FROM assessment_cycles WHERE user_id = ?', [targetUserId]);
+
+    return res.json({
+      success: true,
+      message: 'Data agregasi pasien telah dibersihkan.',
+      deleted: {
+        assessments: delAssessments.affectedRows,
+        daily_logs: delLogs.affectedRows,
+        cycles: delCycles.affectedRows,
+      },
+    });
+  } catch (err) {
+    console.error('purgeUserData error:', err);
+    return res.status(500).json({ message: 'Gagal membersihkan data agregasi: ' + err.message });
+  }
+};

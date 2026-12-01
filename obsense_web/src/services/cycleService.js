@@ -40,6 +40,12 @@ export const cycleService = {
     invalidateCache('dashboard:');
     return response.data;
   },
+
+  async purgeUserData(userId) {
+    const response = await api.delete(`/cycles/purge-user/${userId}`);
+    invalidateCache('dashboard:');
+    return response.data;
+  },
 };
 
 export default cycleService;

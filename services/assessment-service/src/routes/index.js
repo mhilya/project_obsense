@@ -8,6 +8,7 @@ const cycleRouter = express.Router();
 cycleRouter.get('/', authMiddleware, cycleController.getCycles);
 cycleRouter.post('/', authMiddleware, cycleController.createCycle);
 cycleRouter.get('/current', authMiddleware, cycleController.getCurrentCycle);
+cycleRouter.delete('/purge-user/:userId', authMiddleware, cycleController.purgeUserData);
 cycleRouter.get('/daily-logs', authMiddleware, cycleController.getDailyLogs);
 cycleRouter.post('/daily-logs', authMiddleware, cycleController.createDailyLog);
 cycleRouter.put('/daily-logs/:id', authMiddleware, cycleController.updateDailyLog);
