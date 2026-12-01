@@ -12,8 +12,12 @@ import {
   Shield,
   Loader2,
   Sun,
-  Moon
+  Moon,
+  Eye,
+  EyeOff
 } from 'lucide-react';
+
+const isDev = process.env.NODE_ENV === 'development';
 
 export const Login = () => {
   const navigate = useNavigate();
@@ -21,9 +25,10 @@ export const Login = () => {
   const { theme, toggleTheme } = useTheme();
   const { showSuccess, showError } = useNotification();
 
-  const [email, setEmail] = useState('superadmin@obsense.com');
-  const [password, setPassword] = useState('admin123');
-  const [activeAccountTab, setActiveAccountTab] = useState('superadmin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [activeAccountTab, setActiveAccountTab] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -97,33 +102,40 @@ export const Login = () => {
           </p>
         </div>
 
-        {/* Demo Account Switcher */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 mb-6">
-          <button
-            type="button"
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-              activeAccountTab === 'superadmin'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-            onClick={() => handleSelectRole('superadmin')}
-          >
-            <Shield size={14} />
-            <span>Super Admin</span>
-          </button>
-          <button
-            type="button"
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-              activeAccountTab === 'admin'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-            onClick={() => handleSelectRole('admin')}
-          >
-            <ShieldCheck size={14} />
-            <span>Admin Klinis</span>
-          </button>
-        </div>
+        {/* Demo Account Switcher (Development Only) */}
+        {isDev && (
+          <div className="mb-6">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 text-center">
+              Quick Fill (Mode Development)
+            </span>
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80">
+              <button
+                type="button"
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                  activeAccountTab === 'superadmin'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+                onClick={() => handleSelectRole('superadmin')}
+              >
+                <Shield size={14} />
+                <span>Super Admin</span>
+              </button>
+              <button
+                type="button"
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                  activeAccountTab === 'admin'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+                onClick={() => handleSelectRole('admin')}
+              >
+                <ShieldCheck size={14} />
+                <span>Admin Klinis</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Main Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -154,14 +166,22 @@ export const Login = () => {
               <Lock size={16} className="absolute left-3.5 text-slate-400 dark:text-slate-500 pointer-events-none" />
               <input
                 id="password"
-                type="password"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                type={showPassword ? 'text' : 'password'}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 placeholder="Kata sandi"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
             </div>
           </div>
 

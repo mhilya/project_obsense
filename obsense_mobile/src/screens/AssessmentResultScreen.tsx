@@ -7,17 +7,17 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Logo from '../components/Logo';
 import CustomButton from '../components/CustomButton';
+import CustomAlert, { AlertType, AlertButton } from '../components/CustomAlert';
 import { RootStackParamList } from '../types/navigation';
 import { Colors } from '../theme';
 import styles from '../styles/AssessmentResultScreen.styles';
 import { authenticatedRequest } from '../utils/api';
-import { getToken } from '../utils/authStorage';
+import { getToken, logout } from '../utils/authStorage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AssessmentResult'>;
 
@@ -221,6 +221,25 @@ export default function AssessmentResultScreen({ navigation, route }: Props) {
   const [hasHeightWeight, setHasHeightWeight] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [alertVisible, setAlertVisible] = useState(false);
+  const [alertType, setAlertType] = useState<AlertType>('info');
+  const [alertTitle, setAlertTitle] = useState('');
+  const [alertMessage, setAlertMessage] = useState('');
+  const [alertButtons, setAlertButtons] = useState<AlertButton[]>([{ text: 'OK' }]);
+
+  const showAlert = useCallback(
+    (type: AlertType, title: string, message: string, buttons?: AlertButton[]) => {
+      setAlertType(type);
+      setAlertTitle(title);
+      setAlertMessage(message);
+      setAlertButtons(
+        buttons ?? [{ text: 'OK', onPress: () => setAlertVisible(false) }]
+      );
+      setAlertVisible(true);
+    },
+    []
+  );
+
   // Fetch assessment data
   const fetchAssessment = useCallback(async (assessmentId?: number) => {
     try {
@@ -228,8 +247,19 @@ export default function AssessmentResultScreen({ navigation, route }: Props) {
       setError(null);
       const token = await getToken();
       if (!token) {
-        Alert.alert('Error', 'Token tidak ditemukan. Silakan login kembali.');
-        navigation.replace('Login');
+        await logout();
+        showAlert('error', 'Sesi Berakhir', 'Token tidak ditemukan. Silakan login kembali.', [
+          {
+            text: 'OK',
+            onPress: () => {
+              setAlertVisible(false);
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'Login' }],
+              });
+            },
+          },
+        ]);
         return;
       }
 
@@ -326,8 +356,19 @@ export default function AssessmentResultScreen({ navigation, route }: Props) {
       setError(null);
       const token = await getToken();
       if (!token) {
-        Alert.alert('Error', 'Token tidak ditemukan. Silakan login kembali.');
-        navigation.replace('Login');
+        await logout();
+        showAlert('error', 'Sesi Berakhir', 'Token tidak ditemukan. Silakan login kembali.', [
+          {
+            text: 'OK',
+            onPress: () => {
+              setAlertVisible(false);
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'Login' }],
+              });
+            },
+          },
+        ]);
         return;
       }
 
@@ -344,18 +385,20 @@ export default function AssessmentResultScreen({ navigation, route }: Props) {
           setHasHeightWeight(normalized.bmi !== undefined && !!normalized.scenario_a_full);
           setError(null);
           fetchHistory(); // Refresh history
-          Alert.alert('Sukses', 'Analisis risiko obesitas berhasil dilakukan!');
+          showAlert('success', 'Sukses', 'Analisis risiko obesitas berhasil dilakukan!');
         } else {
           setError('Format respons prediksi tidak valid');
         }
       } else {
         if (result.statusCode === 404) {
-          Alert.alert(
+          showAlert(
+            'warning',
             'Data Belum Lengkap',
             result.error || 'Siklus pemantauan atau profil belum ditemukan. Lengkapi Health Check terlebih dahulu.'
           );
         } else if (result.statusCode === 409) {
-          Alert.alert(
+          showAlert(
+            'warning',
             'Data Tidak Cukup',
             result.error || 'Belum ada siklus aktif atau data kebiasaan hidup belum lengkap. Lengkapi di Health Check terlebih dahulu.'
           );
@@ -873,6 +916,14 @@ export default function AssessmentResultScreen({ navigation, route }: Props) {
           </View>
         </ScrollView>
       </View>
+
+      <CustomAlert
+        visible={alertVisible}
+        type={alertType}
+        title={alertTitle}
+        message={alertMessage}
+        buttons={alertButtons}
+      />
     </>
   );
 }

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import DataTable from '../../components/common/DataTable';
 import api from '../../services/api';
 import useAuth from '../../hooks/useAuth';
+import useEscapeKey from '../../hooks/useEscapeKey';
 import { useNotification } from '../../context/NotificationContext';
 import {
   UserPlus,
@@ -22,6 +23,8 @@ export const AdminManagement = () => {
   const [modalType, setModalType] = useState(null); // 'add' | 'edit'
   const [selectedAdmin, setSelectedAdmin] = useState(null);
 
+  useEscapeKey(Boolean(modalType), () => setModalType(null));
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -32,18 +35,19 @@ export const AdminManagement = () => {
 
   const errMsg = (err) => err.response?.data?.message || err.message || 'Terjadi kesalahan.';
 
-  const loadAdmins = async () => {
+  const loadAdmins = useCallback(async () => {
     try {
       const res = await api.get('/auth/admins');
       setAdmins(res.data.admins);
     } catch (err) {
       showError('Gagal memuat daftar admin: ' + errMsg(err));
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     loadAdmins();
-  }, []);
+  }, [loadAdmins]);
 
   const handleOpenAdd = () => {
     setFormData({

@@ -5,9 +5,11 @@ import cycleService from '../../services/cycleService';
 import predictionService from '../../services/predictionService';
 import { apiErrorMessage } from '../../services/userService';
 import { useNotification } from '../../context/NotificationContext';
+import useEscapeKey from '../../hooks/useEscapeKey';
 import { OBESITY_CLASSES } from '../../mock/mockData';
 
 export const UserDetailModal = ({ isOpen, user, onClose, onEdit }) => {
+  useEscapeKey(isOpen, onClose);
   const { showSuccess, showError } = useNotification();
   const [activeTab, setActiveTab] = useState('profile');
   const [assessments, setAssessments] = useState([]);

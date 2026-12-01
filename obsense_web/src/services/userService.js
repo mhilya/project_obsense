@@ -1,5 +1,6 @@
 import api from './api';
 import assessmentService from './assessmentService';
+import { invalidateCache } from '../utils/requestCache';
 
 export const apiErrorMessage = (err) => {
   if (err?.response?.data?.message) return err.response.data.message;
@@ -51,21 +52,25 @@ export const userService = {
 
   async createUser(userData) {
     const response = await api.post('/users', userData);
+    invalidateCache('dashboard:');
     return response.data.data;
   },
 
   async updateUser(id, userData) {
     const response = await api.put(`/users/${id}`, userData);
+    invalidateCache('dashboard:');
     return response.data.data;
   },
 
   async deleteUser(id) {
     const response = await api.delete(`/users/${id}`);
+    invalidateCache('dashboard:');
     return response.data;
   },
 
   async restoreUser(id) {
     const response = await api.post(`/users/${id}/restore`);
+    invalidateCache('dashboard:');
     return response.data;
   },
 };

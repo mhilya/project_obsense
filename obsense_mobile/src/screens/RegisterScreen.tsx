@@ -33,11 +33,13 @@ export default function RegisterScreen({ navigation }: Props) {
   const [alertType, setAlertType] = useState<AlertType>('error');
   const [alertTitle, setAlertTitle] = useState('');
   const [alertMessage, setAlertMessage] = useState('');
+  const [alertOnClose, setAlertOnClose] = useState<(() => void) | null>(null);
 
   const showAlert = (type: AlertType, title: string, message: string, onClose?: () => void) => {
     setAlertType(type);
     setAlertTitle(title);
     setAlertMessage(message);
+    setAlertOnClose(() => onClose ?? null);
     setAlertVisible(true);
   };
 
@@ -78,17 +80,13 @@ export default function RegisterScreen({ navigation }: Props) {
       });
       
       if (result.success) {
-        // Registrasi berhasil - backend tidak return token di register
+        // Registrasi berhasil - arahkan ke Login saat user menekan OK
         showAlert(
           'success',
           'Registrasi Berhasil!',
-          'Akun berhasil dibuat. Silakan login untuk melanjutkan.'
+          'Akun berhasil dibuat. Silakan login untuk melanjutkan.',
+          () => navigation.replace('Login')
         );
-        // Navigate setelah user tutup alert
-        setTimeout(() => {
-          setAlertVisible(false);
-          navigation.navigate('Login');
-        }, 2000);
       } else {
         // Registrasi gagal
         showAlert(
@@ -252,7 +250,19 @@ export default function RegisterScreen({ navigation }: Props) {
         type={alertType}
         title={alertTitle}
         message={alertMessage}
-        buttons={[{ text: 'OK', onPress: () => setAlertVisible(false) }]}
+        buttons={[
+          {
+            text: 'OK',
+            onPress: () => {
+              setAlertVisible(false);
+              if (alertOnClose) {
+                const cb = alertOnClose;
+                setAlertOnClose(null);
+                cb();
+              }
+            },
+          },
+        ]}
       />
     </>
   );

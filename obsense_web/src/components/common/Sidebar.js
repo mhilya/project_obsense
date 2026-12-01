@@ -16,7 +16,14 @@ import {
   Activity
 } from 'lucide-react';
 
-export const Sidebar = ({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMobile }) => {
+export const Sidebar = ({
+  isCollapsed,
+  onToggleCollapse,
+  isMobileOpen,
+  onCloseMobile,
+  userCount = null,
+  mlStatus = { checked: false, online: false, accuracy: null }
+}) => {
   const { isSuperAdmin } = useAuth();
 
   const menuGroups = [
@@ -24,7 +31,12 @@ export const Sidebar = ({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMo
       group: 'UTAMA',
       items: [
         { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-        { name: 'Manajemen User', path: '/users', icon: Users, badge: '10' }
+        {
+          name: 'Manajemen User',
+          path: '/users',
+          icon: Users,
+          badge: userCount !== null ? String(userCount) : undefined
+        }
       ]
     },
     {
@@ -64,7 +76,7 @@ export const Sidebar = ({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMo
         isMobileOpen ? 'translate-x-0 w-72 max-w-[85vw] shadow-2xl' : '-translate-x-full md:translate-x-0'
       } ${
         // Desktop behavior: collapsed or expanded width
-        isCollapsed ? 'md:w-18 md:items-center' : 'md:w-64'
+        isCollapsed ? 'md:w-20' : 'md:w-64'
       }`}
     >
       {/* Mobile Drawer Header with Logo & Close Button */}
@@ -88,13 +100,13 @@ export const Sidebar = ({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMo
       </div>
 
       {/* Desktop Top Collapse Button */}
-      <div className="hidden md:flex items-center justify-end px-3 pt-3">
+      <div className={`hidden md:flex items-center px-3 pt-3 ${isCollapsed ? 'justify-center' : 'justify-end'}`}>
         <button
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-700 bg-slate-800 text-slate-400 hover:border-slate-600 hover:text-white transition"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-400 hover:border-slate-600 hover:text-white transition"
           onClick={onToggleCollapse}
           title={isCollapsed ? 'Perluas Sidebar' : 'Ciutkan Sidebar'}
         >
-          {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          {isCollapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
         </button>
       </div>
 
@@ -117,13 +129,17 @@ export const Sidebar = ({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMo
                   to={item.path}
                   onClick={handleLinkClick}
                   className={({ isActive }) =>
-                    `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold transition ${
+                    `group flex items-center gap-3 rounded-lg text-xs font-semibold transition ${
                       isActive
-                        ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30 font-bold'
+                        ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold'
                         : isLocked
                         ? 'text-slate-500 opacity-60 hover:bg-slate-800/40 cursor-not-allowed'
                         : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
-                    } ${isCollapsed && !isMobileOpen ? 'md:justify-center md:px-0' : ''}`
+                    } ${
+                      isCollapsed && !isMobileOpen
+                        ? 'md:mx-auto md:h-10 md:w-10 md:justify-center md:p-0'
+                        : 'px-3 py-2.5'
+                    }`
                   }
                   title={isCollapsed && !isMobileOpen ? item.name : ''}
                 >
@@ -157,10 +173,28 @@ export const Sidebar = ({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMo
       {(!isCollapsed || isMobileOpen) && (
         <div className="border-t border-slate-800/80 p-3 m-3 rounded-xl bg-slate-950/40 border">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-[11px] font-bold text-slate-300">OBSENSE Engine Active</span>
+            <span
+              className={`h-2 w-2 rounded-full ${
+                !mlStatus.checked
+                  ? 'bg-slate-400 animate-pulse'
+                  : mlStatus.online
+                    ? 'bg-emerald-500 animate-pulse'
+                    : 'bg-rose-500'
+              }`}
+            ></span>
+            <span className="text-[11px] font-bold text-slate-300">
+              {!mlStatus.checked
+                ? 'Memeriksa ML Engine...'
+                : mlStatus.online
+                  ? 'OBSENSE Engine Active'
+                  : 'ML Engine Offline'}
+            </span>
           </div>
-          <span className="mt-1 block text-[10px] text-slate-500 font-mono">Random Forest v1.2 (7-Class)</span>
+          <span className="mt-1 block text-[10px] text-slate-500 font-mono">
+            {mlStatus.online
+              ? `Random Forest Tuned${mlStatus.accuracy ? ` (${mlStatus.accuracy}%)` : ' (7-Class)'}`
+              : 'prediction-service (:5001)'}
+          </span>
         </div>
       )}
     </aside>
