@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import DataTable from '../../components/common/DataTable';
-import storageService from '../../mock/storageService';
+import exportToCSV from '../../utils/exportCsv';
+import cycleService from '../../services/cycleService';
+import userService, { apiErrorMessage } from '../../services/userService';
+import predictionService from '../../services/predictionService';
 import { useNotification } from '../../context/NotificationContext';
-import useAuth from '../../hooks/useAuth';
+import useEscapeKey from '../../hooks/useEscapeKey';
 import {
   Database,
   FileSpreadsheet,
@@ -10,11 +13,11 @@ import {
   Trash2,
   Layers,
   X,
-  Save
+  Save,
+  Cpu
 } from 'lucide-react';
 
 export const DataManagement = () => {
-  const { user: currentAdmin } = useAuth();
   const { showSuccess, showError, confirm } = useNotification();
 
   const [logs, setLogs] = useState([]);
@@ -22,18 +25,49 @@ export const DataManagement = () => {
   const [activeTab, setActiveTab] = useState('daily'); // 'daily' | 'cycles'
   const [selectedCycleId, setSelectedCycleId] = useState('');
   const [editingLog, setEditingLog] = useState(null);
+  const [predictingCycleId, setPredictingCycleId] = useState(null);
 
-  const loadData = () => {
-    setLogs(storageService.getDailyLogs());
-    setCycles(storageService.getCycles());
+  useEscapeKey(Boolean(editingLog), () => setEditingLog(null));
+
+  const handlePredictCycle = async (cycle) => {
+    setPredictingCycleId(cycle.id);
+    try {
+      const res = await predictionService.predictFromCycle({ cycle_id: cycle.id });
+      const clsA = (res.data?.obesity_class || '-').replace(/_/g, ' ');
+      const clsB = (res.data?.lifestyle_prediction?.obesity_class || '-').replace(/_/g, ' ');
+      showSuccess(`Prediksi ${cycle.userName} tersimpan — Skenario A: ${clsA} | Skenario B: ${clsB}`);
+    } catch (err) {
+      showError('Gagal menjalankan prediksi ML: ' + apiErrorMessage(err));
+    } finally {
+      setPredictingCycleId(null);
+    }
   };
+
+    const loadData = useCallback(async () => {
+    try {
+      const [logList, cycleList, userList] = await Promise.all([
+        cycleService.getDailyLogs(),
+        cycleService.getCycles(),
+        userService.getUsers({ includeDeleted: 'false' })
+      ]);
+      const activeIds = new Set(userList.map((u) => u.id));
+      const names = {};
+      userList.forEach((u) => { names[u.id] = u.name; });
+
+      const withName = (row) => ({ ...row, userName: names[row.user_id] || `Pasien #${row.user_id}` });
+      setLogs(logList.filter((l) => activeIds.has(l.user_id)).map(withName));
+      setCycles(cycleList.filter((c) => activeIds.has(c.user_id)).map(withName));
+    } catch (err) {
+      showError('Gagal memuat data: ' + apiErrorMessage(err));
+    }
+  }, [showError]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const handleExportCSV = () => {
-    storageService.exportToCSV(logs, `obsense_daily_logs_${Date.now()}.csv`);
+    exportToCSV(logs, `obsense_daily_logs_${Date.now()}.csv`);
     showSuccess('Data log harian berhasil diexport ke file CSV!');
   };
 
@@ -46,23 +80,40 @@ export const DataManagement = () => {
     });
 
     if (ok) {
-      storageService.deleteDailyLog(log.id, currentAdmin?.name);
-      showSuccess('Log harian berhasil dihapus.');
-      loadData();
+      try {
+        await cycleService.deleteDailyLog(log.id);
+        showSuccess('Log harian berhasil dihapus.');
+        loadData();
+      } catch (err) {
+        showError('Gagal menghapus log: ' + apiErrorMessage(err));
+      }
     }
   };
 
-  const handleSaveEditLog = (e) => {
+  const handleSaveEditLog = async (e) => {
     e.preventDefault();
     if (!editingLog) return;
 
     try {
-      storageService.updateDailyLog(editingLog.id, editingLog, currentAdmin?.name);
+      const { faf, tue, fcvc, ncp, favc, ch2o, caec, scc, calc, mtrans, notes } = editingLog;
+      await cycleService.updateDailyLog(editingLog.id, {
+        faf,
+        tue,
+        fcvc,
+        ncp: ncp ?? 3,
+        favc,
+        ch2o,
+        caec: caec || 'Sometimes',
+        scc: Boolean(scc),
+        calc: calc || 'no',
+        mtrans: mtrans || 'Public_Transportation',
+        notes,
+      });
       showSuccess(`Log H-${editingLog.day_number} untuk ${editingLog.userName} berhasil diperbarui!`);
       setEditingLog(null);
       loadData();
     } catch (err) {
-      showError('Gagal memperbarui log: ' + err.message);
+      showError('Gagal memperbarui log: ' + apiErrorMessage(err));
     }
   };
 
@@ -305,6 +356,20 @@ export const DataManagement = () => {
                   </div>
                 </div>
               </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={predictingCycleId === cycle.id}
+                  onClick={() => handlePredictCycle(cycle)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-500 disabled:opacity-50"
+                >
+                  <Cpu size={14} />
+                  <span>
+                    {predictingCycleId === cycle.id ? 'Menjalankan Prediksi ML...' : 'Jalankan Prediksi ML'}
+                  </span>
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -337,7 +402,7 @@ export const DataManagement = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditLog} className="p-5 space-y-4">
+            <form onSubmit={handleSaveEditLog} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Aktivitas Fisik (FAF)</label>
@@ -400,20 +465,102 @@ export const DataManagement = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Air (CH2O) dalam Liter</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="10"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  value={editingLog.ch2o}
-                  onChange={(e) =>
-                    setEditingLog({ ...editingLog, ch2o: parseFloat(e.target.value) || 0 })
-                  }
-                  required
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Air (CH2O) dalam Liter</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="9.9"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    value={editingLog.ch2o}
+                    onChange={(e) =>
+                      setEditingLog({ ...editingLog, ch2o: parseFloat(e.target.value) || 0 })
+                    }
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Makan Utama / Hari (NCP)</label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                    value={editingLog.ncp ?? 3}
+                    onChange={(e) =>
+                      setEditingLog({ ...editingLog, ncp: Number(e.target.value) })
+                    }
+                  >
+                    <option value={1}>1 kali / hari</option>
+                    <option value={2}>2 kali / hari</option>
+                    <option value={3}>3 kali / hari</option>
+                    <option value={4}>4+ kali / hari</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Ngemil Antar Makan (CAEC)</label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                    value={editingLog.caec || 'Sometimes'}
+                    onChange={(e) =>
+                      setEditingLog({ ...editingLog, caec: e.target.value })
+                    }
+                  >
+                    <option value="no">Tidak Pernah (no)</option>
+                    <option value="Sometimes">Kadang-kadang (Sometimes)</option>
+                    <option value="Frequently">Sering (Frequently)</option>
+                    <option value="Always">Selalu (Always)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Pantau Kalori (SCC)</label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                    value={editingLog.scc ? 'true' : 'false'}
+                    onChange={(e) =>
+                      setEditingLog({ ...editingLog, scc: e.target.value === 'true' })
+                    }
+                  >
+                    <option value="false">Tidak</option>
+                    <option value="true">Ya (Memantau Kalori)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Konsumsi Alkohol (CALC)</label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                    value={editingLog.calc || 'no'}
+                    onChange={(e) =>
+                      setEditingLog({ ...editingLog, calc: e.target.value })
+                    }
+                  >
+                    <option value="no">Tidak Pernah (no)</option>
+                    <option value="Sometimes">Kadang-kadang (Sometimes)</option>
+                    <option value="Frequently">Sering (Frequently)</option>
+                    <option value="Always">Selalu (Always)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Transportasi Utama (MTRANS)</label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                    value={editingLog.mtrans || 'Public_Transportation'}
+                    onChange={(e) =>
+                      setEditingLog({ ...editingLog, mtrans: e.target.value })
+                    }
+                  >
+                    <option value="Walking">Jalan Kaki (Walking)</option>
+                    <option value="Bike">Sepeda (Bike)</option>
+                    <option value="Public_Transportation">Transportasi Umum</option>
+                    <option value="Motorbike">Sepeda Motor (Motorbike)</option>
+                    <option value="Automobile">Mobil (Automobile)</option>
+                  </select>
+                </div>
               </div>
 
               <div>

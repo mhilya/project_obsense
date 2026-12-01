@@ -1,0 +1,86 @@
+name: OBSENSE CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  obsense-web:
+    name: Web — Test & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: obsense_web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: obsense_web/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watchAll=false
+        env:
+          CI: true
+      - run: npm run build
+        env:
+          CI: true
+
+  obsense-mobile:
+    name: Mobile — TypeCheck & Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: obsense_mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: obsense_mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test -- --watchAll=false
+
+  gateway-security:
+    name: API Gateway — Security Middleware Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/gateway/package-lock.json
+      - run: npm ci
+      - name: Verify CORS, Security Headers, and Rate Limiter
+        run: |
+          node -e "
+          const assert = require('assert');
+          const app = require('./src/server');
+          const { buildCorsOptions, securityHeaders, createRateLimiter } = require('./src/middleware/security');
+          const corsOpts = buildCorsOptions();
+          corsOpts.origin('http://localhost:3000', (err, ok) => { assert.ifError(err); assert.strictEqual(ok, true); });
+          corsOpts.origin('https://evil.example', (err) => { assert.ok(err); assert.strictEqual(err.statusCode, 403); });
+          const headers = {};
+          const mockRes = { setHeader: (k, v) => { headers[k.toLowerCase()] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+          securityHeaders({}, mockRes, () => {});
+          assert.strictEqual(headers['x-frame-options'], 'DENY');
+          assert.strictEqual(headers['x-content-type-options'], 'nosniff');
+          assert.strictEqual(app.get('x-powered-by'), false);
+          const limiter = createRateLimiter({ windowMs: 60000, max: 2, message: 'Too many' });
+          let passed = 0;
+          limiter({ method: 'POST', headers: {}, ip: '10.0.0.1' }, mockRes, () => { passed++; });
+          limiter({ method: 'POST', headers: {}, ip: '10.0.0.1' }, mockRes, () => { passed++; });
+          limiter({ method: 'POST', headers: {}, ip: '10.0.0.1' }, mockRes, () => { passed++; });
+          assert.strictEqual(passed, 2);
+          assert.strictEqual(mockRes.code, 429);
+          console.log('Gateway security checks passed');
+          "
+

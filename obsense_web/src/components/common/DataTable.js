@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 
 export const DataTable = ({
@@ -12,16 +12,35 @@ export const DataTable = ({
   loading = false,
   emptyMessage = 'Tidak ada data yang cocok ditemukan.',
   defaultPageSize = 10,
-  rowActions = null
+  rowActions = null,
+  serverSide = false,
+  totalCount = null,
+  page = 1,
+  onPageChange = null,
+  onPageSizeChange = null,
+  onSearchChange = null,
+  onFilterChange = null
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  const [currentPage, setCurrentPage] = useState(1);
+  const [internalPage, setInternalPage] = useState(1);
   const [pageSize, setPageSize] = useState(defaultPageSize);
 
-  // 1. Filtering & Searching
+  const currentPage = serverSide ? page : internalPage;
+
+  // Debounce server-side search agar tidak membanjiri API saat mengetik
+  useEffect(() => {
+    if (!serverSide || !onSearchChange) return undefined;
+    const timer = setTimeout(() => {
+      onSearchChange(searchTerm);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm, serverSide, onSearchChange]);
+
+  // 1. Filtering & Searching (dilewati jika serverSide=true karena sudah difilter backend)
   const filteredData = useMemo(() => {
+    if (serverSide) return data;
     let result = [...data];
 
     // Filter Dropdown
@@ -68,15 +87,16 @@ export const DataTable = ({
     }
 
     return result;
-  }, [data, searchTerm, searchKeys, filterKey, selectedFilter, sortConfig]);
+  }, [data, searchTerm, searchKeys, filterKey, selectedFilter, sortConfig, serverSide]);
 
   // 2. Pagination calculation
-  const totalItems = filteredData.length;
+  const totalItems = serverSide && typeof totalCount === 'number' ? totalCount : filteredData.length;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const paginatedData = useMemo(() => {
+    if (serverSide) return data;
     const start = (currentPage - 1) * pageSize;
     return filteredData.slice(start, start + pageSize);
-  }, [filteredData, currentPage, pageSize]);
+  }, [filteredData, data, currentPage, pageSize, serverSide]);
 
   const handleSort = (key) => {
     setSortConfig((prev) => {
@@ -92,7 +112,19 @@ export const DataTable = ({
 
   const handlePageChange = (newPage) => {
     if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
+      if (serverSide && onPageChange) {
+        onPageChange(newPage);
+      } else {
+        setInternalPage(newPage);
+      }
+    }
+  };
+
+  const resetToFirstPage = () => {
+    if (serverSide && onPageChange) {
+      onPageChange(1);
+    } else {
+      setInternalPage(1);
     }
   };
 
@@ -109,7 +141,7 @@ export const DataTable = ({
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
-              setCurrentPage(1);
+              resetToFirstPage();
             }}
           />
           {searchTerm && (
@@ -117,7 +149,7 @@ export const DataTable = ({
               className="absolute right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               onClick={() => {
                 setSearchTerm('');
-                setCurrentPage(1);
+                resetToFirstPage();
               }}
             >
               <X size={14} />
@@ -133,8 +165,12 @@ export const DataTable = ({
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-6 py-2 text-xs font-medium text-slate-700 outline-none transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer truncate"
                 value={selectedFilter}
                 onChange={(e) => {
-                  setSelectedFilter(e.target.value);
-                  setCurrentPage(1);
+                  const val = e.target.value;
+                  setSelectedFilter(val);
+                  resetToFirstPage();
+                  if (serverSide && onFilterChange) {
+                    onFilterChange(val);
+                  }
                 }}
               >
                 <option value="">{filterLabel}</option>
@@ -153,8 +189,12 @@ export const DataTable = ({
               className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
               value={pageSize}
               onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setCurrentPage(1);
+                const nextSize = Number(e.target.value);
+                setPageSize(nextSize);
+                resetToFirstPage();
+                if (serverSide && onPageSizeChange) {
+                  onPageSizeChange(nextSize);
+                }
               }}
             >
               <option value={5}>5</option>

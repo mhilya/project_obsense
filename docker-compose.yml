@@ -1,0 +1,193 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: obsense-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-obsense_root_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-obsense_root_pass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.node
+      args:
+        SERVICE_DIR: auth-service
+    container_name: obsense-auth-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: 4001
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-obsense_root_pass}
+      DB_NAME: auth_db
+      JWT_SECRET: ${JWT_SECRET:-obsense_super_secret_jwt_key}
+      JWT_EXPIRES_IN: 7d
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin123}
+    ports:
+      - "4001:4001"
+
+  user-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.node
+      args:
+        SERVICE_DIR: user-service
+    container_name: obsense-user-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: 4002
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-obsense_root_pass}
+      DB_NAME: user_db
+      JWT_SECRET: ${JWT_SECRET:-obsense_super_secret_jwt_key}
+    ports:
+      - "4002:4002"
+
+  assessment-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.node
+      args:
+        SERVICE_DIR: assessment-service
+    container_name: obsense-assessment-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      prediction-service:
+        condition: service_started
+    environment:
+      PORT: 4003
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-obsense_root_pass}
+      DB_NAME: assessment_db
+      JWT_SECRET: ${JWT_SECRET:-obsense_super_secret_jwt_key}
+      USER_SERVICE_URL: http://user-service:4002
+      PREDICTION_SERVICE_URL: http://prediction-service:5001
+    ports:
+      - "4003:4003"
+
+  admin-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.node
+      args:
+        SERVICE_DIR: admin-service
+    container_name: obsense-admin-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      audit-service:
+        condition: service_started
+    environment:
+      PORT: 4005
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-obsense_root_pass}
+      DB_NAME: admin_db
+      JWT_SECRET: ${JWT_SECRET:-obsense_super_secret_jwt_key}
+      AUDIT_SERVICE_URL: http://audit-service:4006
+    ports:
+      - "4005:4005"
+
+  audit-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.node
+      args:
+        SERVICE_DIR: audit-service
+    container_name: obsense-audit-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: 4006
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-obsense_root_pass}
+      DB_NAME: audit_db
+      JWT_SECRET: ${JWT_SECRET:-obsense_super_secret_jwt_key}
+    ports:
+      - "4006:4006"
+
+  prediction-service:
+    build:
+      context: ./obsense_ml
+      dockerfile: Dockerfile
+    container_name: obsense-prediction-service
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+
+  gateway:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.node
+      args:
+        SERVICE_DIR: gateway
+    container_name: obsense-gateway
+    restart: unless-stopped
+    depends_on:
+      - auth-service
+      - user-service
+      - assessment-service
+      - admin-service
+      - audit-service
+      - prediction-service
+    environment:
+      PORT: 4000
+      AUTH_SERVICE_URL: http://auth-service:4001
+      USER_SERVICE_URL: http://user-service:4002
+      ASSESSMENT_SERVICE_URL: http://assessment-service:4003
+      ADMIN_SERVICE_URL: http://admin-service:4005
+      AUDIT_SERVICE_URL: http://audit-service:4006
+      PREDICTION_SERVICE_URL: http://prediction-service:5001
+      ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173
+      AUTH_RATE_LIMIT_MAX: 20
+      API_RATE_LIMIT_MAX: 300
+    ports:
+      - "4000:4000"
+
+  obsense-web:
+    build:
+      context: ./obsense_web
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_BASE_URL: http://localhost:4000/api
+    container_name: obsense-web
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    ports:
+      - "3000:80"
+
+volumes:
+  mysql_data:
+

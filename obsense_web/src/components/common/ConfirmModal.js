@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import useEscapeKey from '../../hooks/useEscapeKey';
 
 export const ConfirmModal = ({
   isOpen,
@@ -11,6 +12,8 @@ export const ConfirmModal = ({
   onConfirm,
   onClose
 }) => {
+  useEscapeKey(isOpen, onClose);
+
   if (!isOpen) return null;
 
   return (

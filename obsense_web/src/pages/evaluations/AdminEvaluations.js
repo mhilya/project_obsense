@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import storageService from '../../mock/storageService';
+import userService, { apiErrorMessage } from '../../services/userService';
+import evaluationService from '../../services/evaluationService';
 import useAuth from '../../hooks/useAuth';
 import { useNotification } from '../../context/NotificationContext';
 import {
@@ -28,17 +29,28 @@ export const AdminEvaluations = () => {
   const [adjustedRisk, setAdjustedRisk] = useState('High');
 
   useEffect(() => {
-    const userList = storageService.getUsers();
-    setUsers(userList);
-    if (userList.length > 0) {
-      setSelectedUserId(String(userList[0].id));
-    }
+    userService
+      .getUsersWithLatest()
+      .then((list) => {
+        setUsers(list);
+        if (list.length > 0) {
+          setSelectedUserId(String(list[0].id));
+        }
+      })
+      .catch((err) => showError('Gagal memuat daftar pasien: ' + apiErrorMessage(err)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (selectedUserId) {
-      setEvaluations(storageService.getEvaluations(Number(selectedUserId)));
+    if (!selectedUserId) {
+      setEvaluations([]);
+      return;
     }
+    evaluationService
+      .getEvaluations({ user_id: selectedUserId })
+      .then(setEvaluations)
+      .catch((err) => showError('Gagal memuat riwayat evaluasi: ' + apiErrorMessage(err)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedUserId]);
 
   const selectedUser = users.find((u) => u.id === Number(selectedUserId));
@@ -46,36 +58,37 @@ export const AdminEvaluations = () => {
   const filteredUsers = users.filter((u) =>
     u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.obesity_class.toLowerCase().includes(searchTerm.toLowerCase())
+    (u.obesity_class || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleAddEvaluation = (e) => {
+  const handleAddEvaluation = async (e) => {
     e.preventDefault();
+    if (!selectedUserId) {
+      showError('Pilih pasien terlebih dahulu!');
+      return;
+    }
     if (!notes.trim()) {
       showError('Harap tuliskan catatan pengamatan klinis!');
       return;
     }
 
     try {
-      storageService.addEvaluation(
-        {
-          assessment_id: 401,
-          user_id: Number(selectedUserId),
-          userName: selectedUser?.name || 'Pasien',
-          evaluation_notes: notes.trim(),
-          clinical_recommendation: recommendation.trim() || 'Tetap jalankan pola makan seimbang dan monitoring berkala.',
-          adjusted_risk_level: adjustedRisk
-        },
-        currentAdmin?.name || 'Admin Klinis',
-        currentAdmin?.id || 1
-      );
+      await evaluationService.createEvaluation({
+        assessment_id: selectedUser?.latest_assessment_id || 0,
+        user_id: Number(selectedUserId),
+        evaluation_notes: notes.trim(),
+        clinical_recommendation: recommendation.trim() || 'Tetap jalankan pola makan seimbang dan monitoring berkala.',
+        adjusted_risk_level: adjustedRisk
+      });
 
       showSuccess('Evaluasi manual klinis berhasil direkam ke database (Append-Only)!');
       setNotes('');
       setRecommendation('');
-      setEvaluations(storageService.getEvaluations(Number(selectedUserId)));
+
+      const refreshed = await evaluationService.getEvaluations({ user_id: selectedUserId });
+      setEvaluations(refreshed);
     } catch (err) {
-      showError('Gagal menyimpan evaluasi: ' + err.message);
+      showError('Gagal menyimpan evaluasi: ' + apiErrorMessage(err));
     }
   };
 
@@ -150,7 +163,7 @@ export const AdminEvaluations = () => {
               >
                 {filteredUsers.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.name} — BMI {u.bmi} ({u.obesity_class.replace(/_/g, ' ')})
+                    {u.name} — BMI {u.bmi} ({(u.obesity_class || 'Belum ada data').replace(/_/g, ' ')})
                   </option>
                 ))}
               </select>
@@ -183,7 +196,7 @@ export const AdminEvaluations = () => {
                         BMI: <strong>{selectedUser.bmi}</strong>
                       </div>
                       <div className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 truncate">
-                        <strong className="text-slate-900 dark:text-white">{selectedUser.obesity_class.replace(/_/g, ' ')}</strong>
+                        <strong className="text-slate-900 dark:text-white">{(selectedUser.obesity_class || 'Belum ada data').replace(/_/g, ' ')}</strong>
                       </div>
                     </div>
                   </div>
@@ -329,7 +342,7 @@ export const AdminEvaluations = () => {
                           </div>
                           <div>
                             <strong className="text-xs font-bold text-slate-900 dark:text-white block">
-                              {item.adminName}
+                              {item.admin_name || item.adminName || 'Admin Klinis'}
                             </strong>
                             <span className="text-[10px] text-slate-400 dark:text-slate-500">
                               Tenaga Medis Terverifikasi
