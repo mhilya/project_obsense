@@ -278,3 +278,27 @@ exports.restoreUser = async (req, res) => {
     return res.status(500).json({ message: 'Gagal memulihkan pengguna.' });
   }
 };
+
+// DELETE /api/users/:id/permanent  (force / hard delete)
+exports.forceDeleteUser = async (req, res) => {
+  try {
+    const userId = req.params.id;
+
+    // Guard: pastikan user memang sudah soft-deleted
+    const [rows] = await pool.query('SELECT id, deleted_at FROM users WHERE id = ?', [userId]);
+    if (rows.length === 0) return res.status(404).json({ message: 'Pengguna tidak ditemukan.' });
+    if (!rows[0].deleted_at) {
+      return res.status(400).json({
+        message: 'Akun masih aktif. Lakukan soft delete terlebih dahulu sebelum force delete.',
+      });
+    }
+
+    const [result] = await pool.query('DELETE FROM users WHERE id = ?', [userId]);
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Pengguna tidak ditemukan.' });
+
+    return res.json({ success: true, message: 'Pengguna telah dihapus permanen dari database.' });
+  } catch (error) {
+    console.error('forceDeleteUser error:', error);
+    return res.status(500).json({ message: 'Gagal melakukan force delete.' });
+  }
+};

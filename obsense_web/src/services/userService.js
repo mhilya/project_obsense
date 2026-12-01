@@ -73,6 +73,12 @@ export const userService = {
     invalidateCache('dashboard:');
     return response.data;
   },
+  
+  async forceDeleteUser(id) {
+  const response = await api.delete(`/users/${id}/permanent`);
+  invalidateCache('dashboard:');
+  return response.data;
+},
 };
 
 export default userService;

@@ -42,7 +42,7 @@ export const predictionService = {
   },
 
   async predictFromCycle(payload) {
-    const response = await api.post('/assessments/predict', payload);
+    const response = await api.post('/assessments/predict', payload, { timeout: 30000 });
     invalidateCache('dashboard:');
     return response.data;
   },

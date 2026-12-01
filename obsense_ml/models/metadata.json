@@ -24,7 +24,7 @@
         "model": "Random Forest (Tuned)",
         "scenario": "A (Full)",
         "feature_count": 16,
-        "cv_f1_score": 0.9471,
+        "cv_f1_score": 0.9434,
         "test_accuracy": 96.41,
         "test_f1_score": 0.9641,
         "error_rate": 3.59,
@@ -39,11 +39,11 @@
         "model": "Random Forest (Tuned)",
         "scenario": "B (Lifestyle-Only)",
         "feature_count": 14,
-        "cv_f1_score": 0.8454,
-        "test_accuracy": 85.65,
-        "test_f1_score": 0.856,
-        "error_rate": 14.35,
-        "misclassified": 60,
+        "cv_f1_score": 0.8445,
+        "test_accuracy": 84.69,
+        "test_f1_score": 0.8478,
+        "error_rate": 15.31,
+        "misclassified": 64,
         "test_samples": 418
       }
     }
@@ -76,10 +76,10 @@
       "scenario": "A (Full)",
       "feature_count": 16,
       "cv_f1_score": null,
-      "test_accuracy": 94.98,
-      "test_f1_score": 0.9504,
-      "error_rate": 5.02,
-      "misclassified": 21,
+      "test_accuracy": 94.02,
+      "test_f1_score": 0.9408,
+      "error_rate": 5.98,
+      "misclassified": 25,
       "test_samples": 418
     },
     {
@@ -87,17 +87,17 @@
       "scenario": "B (Lifestyle-Only)",
       "feature_count": 14,
       "cv_f1_score": null,
-      "test_accuracy": 82.78,
-      "test_f1_score": 0.8279,
-      "error_rate": 17.22,
-      "misclassified": 72,
+      "test_accuracy": 86.84,
+      "test_f1_score": 0.868,
+      "error_rate": 13.16,
+      "misclassified": 55,
       "test_samples": 418
     },
     {
       "model": "Random Forest (Tuned)",
       "scenario": "A (Full)",
       "feature_count": 16,
-      "cv_f1_score": 0.9471,
+      "cv_f1_score": 0.9434,
       "test_accuracy": 96.41,
       "test_f1_score": 0.9641,
       "error_rate": 3.59,
@@ -108,11 +108,11 @@
       "model": "Random Forest (Tuned)",
       "scenario": "B (Lifestyle-Only)",
       "feature_count": 14,
-      "cv_f1_score": 0.8454,
-      "test_accuracy": 85.65,
-      "test_f1_score": 0.856,
-      "error_rate": 14.35,
-      "misclassified": 60,
+      "cv_f1_score": 0.8445,
+      "test_accuracy": 84.69,
+      "test_f1_score": 0.8478,
+      "error_rate": 15.31,
+      "misclassified": 64,
       "test_samples": 418
     }
   ],
@@ -121,25 +121,25 @@
       {
         "key": "Weight",
         "feature": "Weight (Berat Badan)",
-        "weight": 0.4654,
+        "weight": 0.4625,
         "category": "Antropometri"
       },
       {
         "key": "Height",
         "feature": "Height (Tinggi Badan)",
-        "weight": 0.2298,
+        "weight": 0.2394,
         "category": "Antropometri"
       },
       {
         "key": "Gender",
         "feature": "Gender (Jenis Kelamin)",
-        "weight": 0.1563,
+        "weight": 0.1567,
         "category": "Demografi"
       },
       {
         "key": "Age",
         "feature": "Age (Usia)",
-        "weight": 0.0445,
+        "weight": 0.0394,
         "category": "Demografi"
       },
       {
@@ -151,61 +151,61 @@
       {
         "key": "FAF",
         "feature": "FAF (Aktivitas Fisik)",
-        "weight": 0.0145,
+        "weight": 0.0142,
         "category": "Gaya Hidup"
-      },
-      {
-        "key": "FCVC",
-        "feature": "FCVC (Frekuensi Sayur)",
-        "weight": 0.0125,
-        "category": "Pola Makan"
       },
       {
         "key": "CAEC",
         "feature": "CAEC (Kebiasaan Ngemil)",
-        "weight": 0.0123,
+        "weight": 0.0138,
+        "category": "Pola Makan"
+      },
+      {
+        "key": "FCVC",
+        "feature": "FCVC (Frekuensi Sayur)",
+        "weight": 0.0129,
         "category": "Pola Makan"
       },
       {
         "key": "CH2O",
         "feature": "CH2O (Konsumsi Air)",
-        "weight": 0.0103,
+        "weight": 0.0078,
         "category": "Pola Makan"
       },
       {
         "key": "TUE",
         "feature": "TUE (Screen Time)",
-        "weight": 0.0082,
+        "weight": 0.0076,
         "category": "Gaya Hidup"
-      },
-      {
-        "key": "CALC",
-        "feature": "CALC (Konsumsi Alkohol)",
-        "weight": 0.0075,
-        "category": "Pola Makan"
       },
       {
         "key": "NCP",
         "feature": "NCP (Jumlah Makan Utama)",
-        "weight": 0.0065,
+        "weight": 0.0067,
+        "category": "Pola Makan"
+      },
+      {
+        "key": "CALC",
+        "feature": "CALC (Konsumsi Alkohol)",
+        "weight": 0.0061,
         "category": "Pola Makan"
       },
       {
         "key": "MTRANS",
         "feature": "MTRANS (Transportasi)",
-        "weight": 0.0045,
+        "weight": 0.0041,
         "category": "Gaya Hidup"
       },
       {
         "key": "family_history_with_overweight",
         "feature": "Riwayat Keluarga Obesitas",
-        "weight": 0.0027,
+        "weight": 0.0036,
         "category": "Demografi"
       },
       {
         "key": "SMOKE",
         "feature": "SMOKE (Merokok)",
-        "weight": 0.0014,
+        "weight": 0.0018,
         "category": "Gaya Hidup"
       },
       {
@@ -219,85 +219,85 @@
       {
         "key": "Age",
         "feature": "Age (Usia)",
-        "weight": 0.1522,
+        "weight": 0.1496,
         "category": "Demografi"
       },
       {
         "key": "FCVC",
         "feature": "FCVC (Frekuensi Sayur)",
-        "weight": 0.1325,
+        "weight": 0.1274,
         "category": "Pola Makan"
       },
       {
         "key": "NCP",
         "feature": "NCP (Jumlah Makan Utama)",
-        "weight": 0.095,
+        "weight": 0.0956,
         "category": "Pola Makan"
       },
       {
         "key": "FAF",
         "feature": "FAF (Aktivitas Fisik)",
-        "weight": 0.0888,
+        "weight": 0.0952,
+        "category": "Gaya Hidup"
+      },
+      {
+        "key": "TUE",
+        "feature": "TUE (Screen Time)",
+        "weight": 0.0886,
         "category": "Gaya Hidup"
       },
       {
         "key": "CH2O",
         "feature": "CH2O (Konsumsi Air)",
-        "weight": 0.0884,
+        "weight": 0.0868,
         "category": "Pola Makan"
-      },
-      {
-        "key": "TUE",
-        "feature": "TUE (Screen Time)",
-        "weight": 0.0876,
-        "category": "Gaya Hidup"
       },
       {
         "key": "Gender",
         "feature": "Gender (Jenis Kelamin)",
-        "weight": 0.0768,
+        "weight": 0.0763,
         "category": "Demografi"
       },
       {
         "key": "family_history_with_overweight",
         "feature": "Riwayat Keluarga Obesitas",
-        "weight": 0.0618,
+        "weight": 0.0641,
         "category": "Demografi"
       },
       {
         "key": "MTRANS",
         "feature": "MTRANS (Transportasi)",
-        "weight": 0.0541,
+        "weight": 0.0549,
         "category": "Gaya Hidup"
       },
       {
         "key": "CALC",
         "feature": "CALC (Konsumsi Alkohol)",
-        "weight": 0.0537,
+        "weight": 0.0523,
         "category": "Pola Makan"
       },
       {
         "key": "CAEC",
         "feature": "CAEC (Kebiasaan Ngemil)",
-        "weight": 0.0484,
+        "weight": 0.0485,
         "category": "Pola Makan"
       },
       {
         "key": "FAVC",
         "feature": "FAVC (Makanan Tinggi Kalori)",
-        "weight": 0.0364,
+        "weight": 0.0355,
         "category": "Pola Makan"
       },
       {
         "key": "SCC",
         "feature": "SCC (Pantau Kalori)",
-        "weight": 0.0173,
+        "weight": 0.018,
         "category": "Pola Makan"
       },
       {
         "key": "SMOKE",
         "feature": "SMOKE (Merokok)",
-        "weight": 0.0071,
+        "weight": 0.0073,
         "category": "Gaya Hidup"
       }
     ]

@@ -1,8 +1,11 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import DataTable from '../../components/common/DataTable';
 import UserDetailModal from './UserDetailModal';
 import UserEditModal from './UserEditModal';
+import UserQuickTestModal from './UserQuickTestModal';
 import exportToCSV from '../../utils/exportCsv';
+import cycleService from '../../services/cycleService';
 import userService, { apiErrorMessage } from '../../services/userService';
 import { OBESITY_CLASSES } from '../../mock/mockData';
 import { useNotification } from '../../context/NotificationContext';
@@ -23,10 +26,13 @@ export const UserList = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [quickTestOpen, setQuickTestOpen] = useState(false);
 
   const loadUsers = useCallback(async () => {
     try {
-      const list = await userService.getUsersWithLatest({ includeDeleted: showDeleted });
+      const list = await userService.getUsersWithLatest({
+        includeDeleted: showDeleted
+      });
       setUsers(list);
     } catch (err) {
       showError('Gagal memuat data pengguna: ' + apiErrorMessage(err));
@@ -38,7 +44,6 @@ export const UserList = () => {
     loadUsers();
   }, [loadUsers]);
 
-  // Handlers
   const handleViewDetail = (user) => {
     setSelectedUser(user);
     setDetailModalOpen(true);
@@ -46,7 +51,7 @@ export const UserList = () => {
 
   const handleOpenCreate = () => {
     setSelectedUser(null);
-    setEditModalOpen(true);
+    setQuickTestOpen(true);
   };
 
   const handleOpenEdit = (user) => {
@@ -56,8 +61,9 @@ export const UserList = () => {
 
   const handleToggleStatus = async (user) => {
     const nextStatus = user.status === 'active' ? 'Non-aktif' : 'Aktif';
+
     const ok = await confirm({
-      title: `Ubah Status Akun?`,
+      title: 'Ubah Status Akun?',
       message: `Apakah Anda yakin ingin mengubah status akun ${user.name} menjadi ${nextStatus}?`,
       confirmText: 'Ubah Status'
     });
@@ -67,6 +73,7 @@ export const UserList = () => {
         await userService.updateUser(user.id, {
           status: user.status === 'active' ? 'inactive' : 'active'
         });
+
         showSuccess(`Status ${user.name} berhasil diubah menjadi ${nextStatus}`);
         loadUsers();
       } catch (err) {
@@ -103,21 +110,43 @@ export const UserList = () => {
       showError('Gagal memulihkan pengguna: ' + apiErrorMessage(err));
     }
   };
+  
+  const handleForceDeleteUser = async (user) => {
+    const ok = await confirm({
+      title: '⚠️ HAPUS PERMANEN',
+      message: `Anda akan menghapus akun "${user.name}" secara PERMANEN dari database.\n\nTindakan ini TIDAK DAPAT DIBATALKAN dan semua data pasien termasuk riwayat asesmen akan hilang selamanya.\n\nApakah Anda yakin?`,
+      confirmText: 'Ya, Hapus Permanen',
+      danger: true
+    });
+
+    if (ok) {
+      try {
+        await userService.forceDeleteUser(user.id);
+        showSuccess(`Akun ${user.name} berhasil dihapus permanen.`);
+        loadUsers();
+      } catch (err) {
+        showError('Gagal force delete: ' + apiErrorMessage(err));
+      }
+    }
+  };
 
   const handleExportUsers = () => {
     exportToCSV(users, `obsense_users_${Date.now()}.csv`);
     showSuccess('Data pengguna berhasil diexport ke CSV!');
   };
 
-  // Columns definition for DataTable
   const columns = [
     {
       header: 'Pasien / Email',
       key: 'name',
       render: (val, row) => (
         <div className="flex flex-col">
-          <span className="font-bold text-slate-900 dark:text-white">{row.name}</span>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">{row.email}</span>
+          <span className="font-bold text-slate-900 dark:text-white">
+            {row.name}
+          </span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            {row.email}
+          </span>
         </div>
       )
     },
@@ -126,7 +155,11 @@ export const UserList = () => {
       key: 'age',
       render: (val, row) => (
         <span className="font-medium text-slate-700 dark:text-slate-300">
-          {row.gender === 'Male' ? 'Laki-laki' : row.gender === 'Female' ? 'Perempuan' : '-'}, {row.age ?? '-'} th
+          {row.gender === 'Male'
+            ? 'Laki-laki'
+            : row.gender === 'Female'
+              ? 'Perempuan'
+              : '-'}, {row.age ?? '-'} th
         </span>
       )
     },
@@ -142,7 +175,11 @@ export const UserList = () => {
     {
       header: 'Nilai BMI',
       key: 'bmi',
-      render: (val) => <strong className="font-mono text-xs font-bold text-slate-900 dark:text-white">{val ?? '-'}</strong>
+      render: (val) => (
+        <strong className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+          {val ?? '-'}
+        </strong>
+      )
     },
     {
       header: 'Kategori Obesitas (UCI)',
@@ -257,14 +294,26 @@ export const UserList = () => {
               <Edit2 size={14} />
             </button>
             {row.deleted_at && (
-              <button
-                className="flex h-7 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400"
-                title="Pulihkan Akun"
-                onClick={() => handleRestoreUser(row)}
-              >
-                Pulihkan
-              </button>
+              <>
+                <button
+                  className="flex h-7 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400"
+                  title="Pulihkan Akun"
+                  onClick={() => handleRestoreUser(row)}
+                >
+                  Pulihkan
+                </button>
+
+                <button
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-300 bg-red-50 text-red-600 transition hover:bg-red-100 dark:border-red-800 dark:bg-red-950/40 dark:text-red-400"
+                  title="Hapus Permanen"
+                  onClick={() => handleForceDeleteUser(row)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </>
             )}
+
+            {/* Tombol untuk akun yang masih aktif */}
             {!row.deleted_at && (
               <>
                 <button
@@ -291,7 +340,6 @@ export const UserList = () => {
         )}
       />
 
-      {/* Modals */}
       {detailModalOpen && (
         <UserDetailModal
           isOpen={detailModalOpen}
@@ -311,7 +359,19 @@ export const UserList = () => {
           onClose={() => setEditModalOpen(false)}
           onSaveSuccess={(updated) => {
             loadUsers();
-            setSelectedUser((prev) => (prev ? { ...prev, ...updated } : updated));
+            setSelectedUser((prev) =>
+              prev ? { ...prev, ...updated } : updated
+            );
+          }}
+        />
+      )}
+
+      {quickTestOpen && (
+        <UserQuickTestModal
+          isOpen={quickTestOpen}
+          onClose={() => setQuickTestOpen(false)}
+          onSuccess={() => {
+            loadUsers();
           }}
         />
       )}
@@ -320,4 +380,3 @@ export const UserList = () => {
 };
 
 export default UserList;
-
