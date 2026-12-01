@@ -60,8 +60,8 @@ export const DataManagement = () => {
     } catch (err) {
       showError('Gagal memuat data: ' + apiErrorMessage(err));
     }
-  }, []);
-  
+  }, [showError]);
+
   useEffect(() => {
     loadData();
   }, [loadData]);

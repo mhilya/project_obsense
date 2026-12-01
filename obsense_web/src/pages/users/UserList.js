@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import DataTable from '../../components/common/DataTable';
 import UserDetailModal from './UserDetailModal';
@@ -112,23 +111,28 @@ export const UserList = () => {
   };
   
   const handleForceDeleteUser = async (user) => {
-    const ok = await confirm({
-      title: '⚠️ HAPUS PERMANEN',
-      message: `Anda akan menghapus akun "${user.name}" secara PERMANEN dari database.\n\nTindakan ini TIDAK DAPAT DIBATALKAN dan semua data pasien termasuk riwayat asesmen akan hilang selamanya.\n\nApakah Anda yakin?`,
-      confirmText: 'Ya, Hapus Permanen',
-      danger: true
-    });
+  const ok = await confirm({
+    title: '⚠️ HAPUS PERMANEN',
+    message: `Anda akan menghapus akun "${user.name}" secara PERMANEN dari database.\n\nTindakan ini akan:\n• Menghapus profil pasien dari sistem\n• Menghapus SELURUH siklus pemantauan, log harian FFQ, dan hasil asesmen ML terkait\n\nData yang dihapus TIDAK DAPAT DIPULIHKAN.`,
+    confirmText: 'Ya, Hapus Permanen',
+    danger: true
+  });
 
-    if (ok) {
-      try {
-        await userService.forceDeleteUser(user.id);
-        showSuccess(`Akun ${user.name} berhasil dihapus permanen.`);
-        loadUsers();
-      } catch (err) {
-        showError('Gagal force delete: ' + apiErrorMessage(err));
-      }
+  if (ok) {
+    try {
+      // 1. Bersihkan data agregasi di assessment-service terlebih dahulu
+      await cycleService.purgeUserData(user.id);
+
+      // 2. Baru hapus profil user secara permanen di user-service
+      await userService.forceDeleteUser(user.id);
+
+      showSuccess(`Data ${user.name} beserta seluruh riwayat agregasinya telah dihapus permanen.`);
+      loadUsers();
+    } catch (err) {
+      showError('Gagal force delete: ' + apiErrorMessage(err));
     }
-  };
+  }
+};
 
   const handleExportUsers = () => {
     exportToCSV(users, `obsense_users_${Date.now()}.csv`);
