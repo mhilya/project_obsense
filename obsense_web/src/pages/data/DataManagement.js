@@ -142,7 +142,7 @@ export const DataManagement = () => {
       key: 'faf',
       render: (val) => (
         <span className="inline-flex rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-          Lv {val} ({val === 0 ? '0 jam' : val === 1 ? '1-2 jam' : val === 2 ? '3-4 jam' : '5+ jam'})
+          Lv {val} ({val === 0 ? 'Tidak Pernah' : val === 1 ? '1-2x/mg' : val === 2 ? '3-4x/mg' : '5+x/mg'})
         </span>
       )
     },
@@ -157,14 +157,18 @@ export const DataManagement = () => {
               : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
           }`}
         >
-          Lv {val} ({val === 0 ? '≤2j' : val === 1 ? '3-5j' : '>5j'})
+          Lv {val} ({val === 0 ? '≤2 jam' : val === 1 ? '3-5 jam' : '>5 jam'})
         </span>
       )
     },
     {
       header: 'Sayur (FCVC)',
       key: 'fcvc',
-      render: (val) => <span className="font-medium text-slate-700 dark:text-slate-300">Skala {val}</span>
+      render: (val) => (
+        <span className="font-medium text-slate-700 dark:text-slate-300">
+          Skala {val} ({val === 1 ? 'Jarang' : val === 2 ? 'Kadang' : 'Selalu'})
+        </span>
+      )
     },
     {
       header: 'Tinggi Kalori (FAVC)',
@@ -239,6 +243,35 @@ export const DataManagement = () => {
           <Layers size={15} />
           <span>Detail Agregasi Siklus ({cycles.length} Siklus)</span>
         </button>
+      </div>
+
+      {/* Keterangan Singkatan Variabel FFQ */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+          Keterangan Kode Variabel Harian (FFQ &amp; Gaya Hidup)
+        </span>
+        <div className="flex flex-wrap gap-2 text-[11px]">
+          {[
+            ['FAF', 'Aktivitas Fisik / Olahraga'],
+            ['TUE', 'Waktu Layar / Gadget'],
+            ['FCVC', 'Frekuensi Makan Sayur'],
+            ['FAVC', 'Makanan Tinggi Kalori / Cepat Saji'],
+            ['CH2O', 'Konsumsi Air Putih (Liter)'],
+            ['NCP', 'Jumlah Makan Utama / Hari'],
+            ['CAEC', 'Kebiasaan Ngemil'],
+            ['SCC', 'Memantau Asupan Kalori'],
+            ['CALC', 'Konsumsi Alkohol'],
+            ['MTRANS', 'Transportasi Utama'],
+          ].map(([code, desc]) => (
+            <span
+              key={code}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300"
+            >
+              <strong className="font-mono text-blue-600 dark:text-blue-400">{code}</strong>
+              <span>({desc})</span>
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* TAB 1: LOG HARIAN */}
@@ -330,27 +363,47 @@ export const DataManagement = () => {
                   </h5>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/40">
-                      <span className="block text-[10px] text-slate-400">Rata-rata FAF</span>
+                      <span className="block text-[10px] text-slate-400">Rata-rata FAF (Aktivitas Fisik)</span>
                       <strong className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                        {cycle.aggregated_features?.faf_mean}
+                        {cycle.aggregated_features?.faf_mean ?? '-'}
                       </strong>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/40">
-                      <span className="block text-[10px] text-slate-400">Rata-rata TUE</span>
+                      <span className="block text-[10px] text-slate-400">Rata-rata TUE (Waktu Layar)</span>
                       <strong className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                        {cycle.aggregated_features?.tue_mean}
+                        {cycle.aggregated_features?.tue_mean ?? '-'}
                       </strong>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/40">
-                      <span className="block text-[10px] text-slate-400">Modus FCVC</span>
+                      <span className="block text-[10px] text-slate-400">Modus FCVC (Konsumsi Sayur)</span>
                       <strong className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                        Skala {cycle.aggregated_features?.fcvc_mode}
+                        {cycle.aggregated_features?.fcvc_mode
+                          ? `Skala ${cycle.aggregated_features.fcvc_mode} (${
+                              cycle.aggregated_features.fcvc_mode === 1
+                                ? 'Jarang'
+                                : cycle.aggregated_features.fcvc_mode === 2
+                                  ? 'Kadang'
+                                  : 'Selalu'
+                            })`
+                          : '-'}
                       </strong>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/40">
-                      <span className="block text-[10px] text-slate-400">Rasio FAVC (Fastfood)</span>
+                      <span className="block text-[10px] text-slate-400">Rasio FAVC (Tinggi Kalori)</span>
                       <strong className="text-xs font-bold text-slate-800 dark:text-slate-200">
                         {((cycle.aggregated_features?.favc_ratio || 0) * 100).toFixed(0)}%
+                      </strong>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/40">
+                      <span className="block text-[10px] text-slate-400">Rata-rata CH2O (Air Putih)</span>
+                      <strong className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        {cycle.aggregated_features?.ch2o_mean ?? '-'} L
+                      </strong>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/40">
+                      <span className="block text-[10px] text-slate-400">Rata-rata NCP (Makan Utama)</span>
+                      <strong className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        {cycle.aggregated_features?.ncp_mean ?? '-'}x/hari
                       </strong>
                     </div>
                   </div>

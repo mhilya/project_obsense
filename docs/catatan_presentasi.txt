@@ -1,0 +1,86 @@
+CATATAN PRESENTASI OBSENSE (20 SLIDE)
+File: OBSENSE_Presentasi_v2.pptx
+
+======================================================================
+PEMBUKAAN (SLIDE 01 - 03)
+======================================================================
+
+Slide 01 - Judul
+Halo semuanya, selamat pagi/siang Bapak/Ibu dosen. Hari ini kami mau mempresentasikan proyek kami, ObeSense, yaitu sistem pemantauan risiko obesitas berdasarkan pola makan dan aktivitas fisik pakai algoritma Random Forest. Secara garis besar, di sini kami menggabungkan aplikasi mobile React Native, web admin React, backend microservices pakai Express dan MySQL, serta layanan ML Python untuk Random Forest dan SHAP. Hasil akurasi modelnya mencapai 96,41% untuk skenario penuh dan 84,69% untuk skenario khusus gaya hidup, dengan pencatatan siklus 14 hari.
+
+Slide 02 - Latar Belakang
+Kenapa kami bikin sistem ini? Pertama, obesitas itu pemicu banyak penyakit kronis kayak diabetes tipe 2 dan jantung, dan penyebab terbesarnya dari pola makan tinggi kalori, kurang gerak, sama kebanyakan duduk di depan layar. Kedua, selama ini orang cuma pakai kalkulator BMI. Padahal BMI cuma membandingkan berat dan tinggi badan, jadi nggak kelihatan sebenarnya kebiasaan apa yang bikin dia berisiko. Makanya di ObeSense, pengguna mencatat kebiasaan hariannya selama 14 hari, lalu datanya diagregasi dan diprediksi pakai Random Forest 7 kelas, lengkap sama penjelasan SHAP dan evaluasi dari tenaga kesehatan.
+
+Slide 03 - Rumusan Masalah & Tujuan
+Jadi fokus pengembangan kami ada tiga. Pertama, bikin model Random Forest dua skenario (16 fitur penuh dan 14 fitur gaya hidup) plus SHAP untuk lihat 5 faktor kebiasaan terbesarnya. Kedua, membangun arsitektur yang nyambungin aplikasi mobile, web admin, microservices Express, sama Python Flask buat proses pencatatan 14 hari. Ketiga, menampilkan hasil prediksi, rekomendasi gaya hidup, dan catatan evaluasi dari web admin supaya bisa langsung dibaca pengguna di aplikasi mobile. Biar rapi, pembahasannya kami bagi jadi tiga bagian: Website & Backend, Sistem Cerdas, lalu Aplikasi Mobile.
+
+
+======================================================================
+BAGIAN 1: WEBSITE & BACKEND (SLIDE 04 - 09)
+======================================================================
+
+Slide 04 - Pembatas Bagian 1 (Website & Backend)
+Masuk ke bagian pertama, yaitu sisi website admin dan backend. Di sini frontend-nya pakai React 19 sama Tailwind, terus semua request masuk lewat satu pintu di API Gateway port 4000, lalu diteruskan ke 5 layanan Express.js yang masing-masing punya database MySQL sendiri, plus nyambung ke layanan ML Python di port 5001.
+
+Slide 05 - Arsitektur Microservices & Alur Client-Server
+Di sebelah kiri ini alur komunikasi client sama server-nya. Jadi tiap kali halaman React kirim request lewat Axios, kalau token JWT ada di sesi, tokennya langsung ditempel di header Authorization. Request masuk dulu ke API Gateway di port 4000 yang sudah ada CORS whitelist, security headers, sama rate limiter. Kalau layanan tujuannya lagi mati, gateway langsung balas error 502. Kalau aktif dan endpoint-nya butuh login, masing-masing service ngecek token JWT sendiri. Kalau tokennya udah expired atau nggak valid, balasannya 401 dan web otomatis logout ke halaman login. Kalau valid, service jalanin query ke MySQL miliknya sendiri, atau manggil service lain lewat HTTP internal, misalnya assessment-service manggil user-service sama Python ML buat prediksi.
+
+Slide 06 - Perancangan Database (ERD)
+Untuk database, kami pakai pola database-per-service dengan 5 database MySQL terpisah dan total 11 tabel, yaitu auth_db, user_db, assessment_db, admin_db, dan audit_db. Tujuannya supaya tiap layanan terisolasi, jadi kalau ada perubahan di satu layanan nggak ganggu yang lain. Di diagram ini garis hijau utuh itu relasi foreign key fisik yang cuma ada di dalam assessment_db lewat cycle_id. Sedangkan garis putus-putus itu relasi logis antar-database pakai ID seperti user_id, assessment_id, atau admin_id tanpa foreign key lintas database.
+
+Slide 07 - Alur Sistem Website & Hak Akses
+Ini alur penggunaan website admin-nya. Setelah login berhasil dan akunnya aktif, admin masuk ke Dashboard. Di sidebar ada 8 menu. Tujuh menu mulai dari Dashboard sampai Audit Logs bisa dibuka oleh admin biasa maupun super admin. Bedanya di menu kedelapan, Manajemen Admin, itu dibatasi pakai SuperAdminRoute. Jadi kalau admin biasa coba buka, aksesnya ditolak dan langsung dibalikin ke Dashboard. Waktu logout, token di browser langsung dihapus.
+
+Slide 08 - Implementasi Web (Bagian 1)
+Ini tampilan 4 halaman pertama di web admin. Pertama halaman Login pakai JWT. Kedua Dashboard yang nampilin ringkasan jumlah pasien, tren asesmen, sebaran risiko, sama status layanan ML Python aktif atau tidak. Ketiga Manajemen Pengguna buat tambah, edit, cari, soft-delete pasien, dan lihat detail antropometri serta riwayat prediksinya. Keempat Manajemen Data yang isinya catatan harian 14 hari pasien—tiap kode fitur kayak FCVC, FAF, TUE juga sudah kami kasih keterangan biar jelas—plus tombol jalankan prediksi langsung dan ekspor CSV.
+
+Slide 09 - Implementasi Web (Bagian 2)
+Lanjut ke 5 halaman lainnya. Di Laporan dan Analitik, web narik data langsung dari layanan ML buat nampilin perbandingan model, feature importance, sama korelasi. Di Evaluasi Klinis, dokter atau admin bisa kasih catatan dan penyesuaian tingkat risiko secara append-only, jadi riwayat sebelumnya nggak ketimpa, dan hasilnya langsung muncul di aplikasi mobile pasien. Terus ada Konfigurasi Sistem buat atur batas BMI WHO, Audit Logs buat rekam aktivitas penting admin, dan Manajemen Admin khusus super admin. Selanjutnya kita masuk ke bagian kedua, Sistem Cerdas.
+
+
+======================================================================
+BAGIAN 2: SISTEM CERDAS / MACHINE LEARNING (SLIDE 10 - 14)
+======================================================================
+
+Slide 10 - Pembatas Bagian 2 (Sistem Cerdas)
+Di bagian kedua ini kita bahas sisi machine learning-nya: mulai dari dataset UCI Obesity, prapemrosesan, pelatihan Random Forest dua skenario, agregasi data 14 hari, sampai penjelasan hasil pakai SHAP dan aturan rekomendasi.
+
+Slide 11 - Dataset UCI & Distribusi Kelas
+Dataset yang kami pakai adalah dataset Obesity dari UCI. Awalnya ada 2.111 baris, tapi setelah dicek ada 24 baris yang duplikat persis, jadi kami hapus supaya nggak bocor ke data latih dan uji. Sisanya 2.087 baris bersih dengan 16 fitur yang dibagi jadi 4 kelompok: antropometri, demografi, pola makan, sama aktivitas harian. Seperti terlihat di grafik, sebaran 7 kelas targetnya cukup seimbang di kisaran 12 sampai 16 persen, dan nilai BMI aktualnya juga sesuai acuan WHO. Biar gampang dibaca pengguna, 7 kelas ini kami kelompokkan lagi jadi 4 tingkat risiko: Low, Moderate, High, dan Critical.
+
+Slide 12 - Alur Prapemrosesan, Pelatihan & Inferensi
+Alurnya dibagi dua fase. Di sebelah kiri itu fase pelatihan di train.py: data bersih di-split 80 banding 20 secara terstratifikasi, terus dipisah fitur Skenario A yang 16 fitur dan Skenario B yang 14 fitur. Prapemrosesannya digabung pakai ColumnTransformer: fitur numerik pakai median dan StandardScaler, fitur nominal pakai modus dan OneHotEncoder, sedangkan CAEC sama CALC yang punya tingkatan pakai OrdinalEncoder 0 sampai 3. Model terbaiknya disimpan jadi file .joblib. Di sebelah kanan fase prediksi di app.py: data pasien dari agregasi 14 hari dinormalisasi dulu satuannya, kayak tinggi cm diubah ke meter. Kalau tinggi dan berat ada, dua model dijalankan; kalau nggak ada, cukup Skenario B. Kenapa diagregasi 14 hari? Soalnya kalau cuma 1 hari hasilnya gampang bias, misalnya pas lagi akhir pekan atau sakit, sedangkan fitur di dataset UCI sifatnya kebiasaan rutin.
+
+Slide 13 - Evaluasi 6 Model & Confusion Matrix
+Kami bandingkan 3 model di masing-masing skenario pada 418 data uji: Logistic Regression, Random Forest bawaan, dan Random Forest yang sudah di-tuning. Di Skenario A, Random Forest Tuned dapat akurasi tertinggi 96,41%, cuma salah 15 dari 418 sampel, dan nilai CV 5-fold-nya 0,9434 jadi stabil dan nggak overfit. Yang paling kelihatan bedanya di Skenario B waktu berat dan tinggi dilepas: Logistic Regression langsung turun jauh ke 58,61% karena pola hidup hubungannya non-linear, sementara Random Forest Tuned tetap bertahan di 84,69% dengan CV 0,8445. Di confusion matrix sebelah kanan juga kelihatan, mayoritas tebakan yang meleset cuma geser ke kelas sebelahnya, misalnya Overweight Level I ke II.
+
+Slide 14 - Feature Importance, Korelasi & SHAP
+Kalau kita lihat feature importance di kiri atas, di Skenario A hampir 70% keputusan pohon ditentukan oleh berat dan tinggi badan. Makanya waktu masuk ke SHAP di kiri bawah, kami sengaja jalankan SHAP pada Skenario B. Di Skenario B bobotnya lebih merata ke kebiasaan kayak usia, sayur, jumlah makan, olahraga, screen time, dan minum air. Jadi 5 faktor yang muncul di layar pasien benar-benar kebiasaan yang bisa mereka ubah—yang merah mendorong risiko naik, yang hijau sifatnya melindungi. Di luar itu, sistem juga punya 8 aturan sederhana buat ngasih saran praktis, misalnya kalau olahraga kurang dari 1,5 disarankan olahraga 150 menit per minggu. Lanjut ke bagian terakhir, Aplikasi Mobile.
+
+
+======================================================================
+BAGIAN 3: APLIKASI MOBILE (SLIDE 15 - 19)
+======================================================================
+
+Slide 15 - Pembatas Bagian 3 (Aplikasi Mobile)
+Di bagian ketiga ini kami bahas aplikasi mobile Android untuk pasien yang dibangun pakai React Native dan TypeScript. Total ada 8 layar dengan navigasi stack untuk autentikasi dan bottom tab untuk 4 menu utama, dan backend-nya langsung terhubung ke API Gateway yang sama dengan web admin.
+
+Slide 16 - Alur Autentikasi & Reset Sandi OTP
+Ini alur login, daftar, sama lupa kata sandi di mobile. Kalau user belum punya akun, bisa daftar dulu dengan sandi minimal 8 karakter lalu balik ke login. Kalau lupa sandi, prosesnya ada 3 tahap pakai OTP: pertama masukkan email buat minta kode OTP 6 digit yang berlaku 10 menit, kedua verifikasi kode OTP-nya, ketiga buat sandi baru. Kalau login berhasil, token JWT dan cache profil langsung disimpan di AsyncStorage supaya pas aplikasi dibuka lagi nggak perlu login ulang, lalu masuk ke halaman Beranda.
+
+Slide 17 - Implementasi Layar Autentikasi Mobile
+Ini tampilan asli 3 layar autentikasi di Android: halaman Login dengan tombol lihat sandi, halaman Registrasi dengan validasi input dan persetujuan syarat, serta halaman Lupa Kata Sandi yang sudah ada indikator 3 tahap dari email, OTP, sampai ganti password.
+
+Slide 18 - Alur Health Check 14 Hari & Prediksi
+Di sini alur waktu pasien mengisi Cek Kondisi. Begitu layarnya dibuka, data tinggi dan berat terakhir otomatis diambil dari GET /users/me. Pengisiannya kami pecah jadi 3 langkah biar nggak kepanjangan di layar HP: data fisik, pola konsumsi, lalu aktivitas harian. Begitu dikirim, aplikasi langsung update profil lewat PUT /users/me, cek apakah sudah ada siklus 14 hari yang aktif—kalau belum otomatis dibuatkan siklus baru—lalu simpan log harian, baru pindah ke layar Hasil Asesmen buat memicu prediksi ML dan narik catatan evaluasi dari dokter.
+
+Slide 19 - Implementasi Layar Utama Mobile
+Ini 4 layar utama di menu bawah. Pertama Beranda, nampilin sapaan, BMI dan badge risiko, progres siklus 14 hari, tren BMI, sama 5 indikator gaya hidup. Kedua Asesmen buat isi kuesioner 3 tahap tadi. Ketiga Monitoring buat lihat grafik perkembangan BMI dari 1 bulan sampai 1 tahun plus riwayat asesmen yang bisa diklik buat lihat detail SHAP dan evaluasi tenaga kesehatan. Keempat Profil buat ubah data fisik, ganti kata sandi, dan logout.
+
+
+======================================================================
+PENUTUP (SLIDE 20)
+======================================================================
+
+Slide 20 - Kesimpulan & Saran
+Sebagai penutup, ada tiga kesimpulan utama. Pertama, model Random Forest Tuned berhasil meraih akurasi 96,41% di Skenario A dan 84,69% di Skenario B, lengkap dengan penjelasan SHAP. Kedua, arsitektur microservices dengan API Gateway, 5 layanan Express, Python Flask, dan 5 database MySQL berjalan terpadu melayani web dan mobile. Ketiga, siklus pencatatan 14 hari, rekomendasi, dan evaluasi klinis dari web sudah tersinkronisasi langsung ke aplikasi mobile. Untuk pengembangan ke depan, model bisa dilatih ulang pakai data responden Indonesia dan dibandingkan dengan XGBoost atau LightGBM, ditambah notifikasi pengingat harian atau integrasi wearable, serta uji validasi langsung dengan dokter dan ahli gizi. Sekian dari kami, terima kasih, selanjutnya kami siap untuk demo dan tanya jawab.

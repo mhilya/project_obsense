@@ -214,7 +214,6 @@ flowchart TD
 
 **Gambar 2.2 *Flowchart* Sistem Website ObeSense**
 
-
 ---
 
 ## 2.5 Perancangan *Database*
@@ -223,13 +222,13 @@ Perancangan basis data ObeSense menerapkan pola satu *database* untuk setiap lay
 
 **Tabel 2.5 Pembagian *Database* dan Tabel pada Sistem ObeSense**
 
-| Nama *Database* | Layanan Pemilik | Daftar Tabel | Keterangan Isi |
-|---|---|---|---|
-| auth_db | auth-service | users, admins, login_attempts, password_reset_otps | Akun masuk pengguna dan admin, riwayat percobaan *login*, serta kode OTP enam digit. |
-| user_db | user-service | users | Profil demografi dan antropometri pasien. |
-| assessment_db | assessment-service | assessment_cycles, daily_logs, assessments | Siklus pemantauan 14 hari, catatan kebiasaan harian, dan hasil prediksi model. |
-| admin_db | admin-service | admin_evaluations, system_configurations | Evaluasi klinis manual dari admin dan pengaturan sistem. |
-| audit_db | audit-service | audit_logs | Catatan jejak aktivitas pengelola. |
+| Nama *Database* | Layanan Pemilik    | Daftar Tabel                                       | Keterangan Isi                                                                         |
+| ----------------- | ------------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| auth_db           | auth-service       | users, admins, login_attempts, password_reset_otps | Akun masuk pengguna dan admin, riwayat percobaan *login*, serta kode OTP enam digit. |
+| user_db           | user-service       | users                                              | Profil demografi dan antropometri pasien.                                              |
+| assessment_db     | assessment-service | assessment_cycles, daily_logs, assessments         | Siklus pemantauan 14 hari, catatan kebiasaan harian, dan hasil prediksi model.         |
+| admin_db          | admin-service      | admin_evaluations, system_configurations           | Evaluasi klinis manual dari admin dan pengaturan sistem.                               |
+| audit_db          | audit-service      | audit_logs                                         | Catatan jejak aktivitas pengelola.                                                     |
 
 ### 2.5.1 *Entity Relationship Diagram* (ERD)
 
@@ -415,53 +414,53 @@ Empat tabel pada auth_db menangani akun pengguna, akun admin, riwayat percobaan 
 
 **Tabel 2.6 Struktur Tabel users pada auth_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor identitas akun pengguna *mobile*. |
-| name | VARCHAR(100) | NOT NULL | Nama lengkap pengguna. |
-| email | VARCHAR(150) | UNIQUE, NOT NULL | Alamat email untuk *login*. |
-| password | VARCHAR(255) | NOT NULL | Kata sandi dalam bentuk *hash* bcryptjs. |
-| role | ENUM('user', 'viewer') | DEFAULT 'user' | Peran akses akun pengguna. |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu pembuatan akun. |
-| updated_at | TIMESTAMP | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan terakhir akun. |
+| Nama Kolom | Tipe Data              | Kunci / Aturan              | Keterangan                                 |
+| ---------- | ---------------------- | --------------------------- | ------------------------------------------ |
+| id         | INT                    | PK, AUTO_INCREMENT          | Nomor identitas akun pengguna *mobile*.  |
+| name       | VARCHAR(100)           | NOT NULL                    | Nama lengkap pengguna.                     |
+| email      | VARCHAR(150)           | UNIQUE, NOT NULL            | Alamat email untuk *login*.              |
+| password   | VARCHAR(255)           | NOT NULL                    | Kata sandi dalam bentuk *hash* bcryptjs. |
+| role       | ENUM('user', 'viewer') | DEFAULT 'user'              | Peran akses akun pengguna.                 |
+| created_at | TIMESTAMP              | DEFAULT CURRENT_TIMESTAMP   | Waktu pembuatan akun.                      |
+| updated_at | TIMESTAMP              | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan terakhir akun.             |
 
 **Tabel 2.7 Struktur Tabel admins pada auth_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor identitas akun pengelola website. |
-| name | VARCHAR(100) | NOT NULL | Nama lengkap admin. |
-| email | VARCHAR(150) | UNIQUE, NOT NULL | Alamat email admin untuk *login*. |
-| password | VARCHAR(255) | NOT NULL | Kata sandi admin dalam bentuk *hash* bcryptjs. |
-| role | ENUM('super_admin', 'admin') | DEFAULT 'admin' | Tingkatan hak akses pengelola. |
-| is_active | BOOLEAN | DEFAULT TRUE | Status keaktifan akun admin. |
-| last_login_at | DATETIME | NULL | Waktu terakhir admin berhasil masuk. |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu pembuatan akun admin. |
-| updated_at | TIMESTAMP | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan terakhir data admin. |
+| Nama Kolom    | Tipe Data                    | Kunci / Aturan              | Keterangan                                       |
+| ------------- | ---------------------------- | --------------------------- | ------------------------------------------------ |
+| id            | INT                          | PK, AUTO_INCREMENT          | Nomor identitas akun pengelola website.          |
+| name          | VARCHAR(100)                 | NOT NULL                    | Nama lengkap admin.                              |
+| email         | VARCHAR(150)                 | UNIQUE, NOT NULL            | Alamat email admin untuk *login*.              |
+| password      | VARCHAR(255)                 | NOT NULL                    | Kata sandi admin dalam bentuk *hash* bcryptjs. |
+| role          | ENUM('super_admin', 'admin') | DEFAULT 'admin'             | Tingkatan hak akses pengelola.                   |
+| is_active     | BOOLEAN                      | DEFAULT TRUE                | Status keaktifan akun admin.                     |
+| last_login_at | DATETIME                     | NULL                        | Waktu terakhir admin berhasil masuk.             |
+| created_at    | TIMESTAMP                    | DEFAULT CURRENT_TIMESTAMP   | Waktu pembuatan akun admin.                      |
+| updated_at    | TIMESTAMP                    | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan terakhir data admin.             |
 
 **Tabel 2.8 Struktur Tabel login_attempts pada auth_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor urut catatan percobaan masuk. |
-| email | VARCHAR(150) | INDEX, NOT NULL | Email yang dipakai saat mencoba masuk. |
-| account_type | ENUM('user', 'admin') | NOT NULL | Jenis akun yang diakses. |
-| status | ENUM('SUCCESS', 'FAILED') | NOT NULL | Hasil percobaan masuk. |
-| ip_address | VARCHAR(45) | NULL | Alamat IP pengirim permintaan. |
-| user_agent | VARCHAR(255) | NULL | Informasi *browser* atau perangkat. |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu terjadinya percobaan masuk. |
+| Nama Kolom   | Tipe Data                 | Kunci / Aturan            | Keterangan                             |
+| ------------ | ------------------------- | ------------------------- | -------------------------------------- |
+| id           | INT                       | PK, AUTO_INCREMENT        | Nomor urut catatan percobaan masuk.    |
+| email        | VARCHAR(150)              | INDEX, NOT NULL           | Email yang dipakai saat mencoba masuk. |
+| account_type | ENUM('user', 'admin')     | NOT NULL                  | Jenis akun yang diakses.               |
+| status       | ENUM('SUCCESS', 'FAILED') | NOT NULL                  | Hasil percobaan masuk.                 |
+| ip_address   | VARCHAR(45)               | NULL                      | Alamat IP pengirim permintaan.         |
+| user_agent   | VARCHAR(255)              | NULL                      | Informasi *browser* atau perangkat.  |
+| created_at   | TIMESTAMP                 | DEFAULT CURRENT_TIMESTAMP | Waktu terjadinya percobaan masuk.      |
 
 **Tabel 2.9 Struktur Tabel password_reset_otps pada auth_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor urut permintaan OTP. |
-| email | VARCHAR(150) | INDEX, NOT NULL | Email akun yang meminta reset kata sandi. |
-| account_type | ENUM('user', 'admin') | DEFAULT 'user' | Jenis akun pemohon OTP. |
-| otp_code | VARCHAR(6) | INDEX, NOT NULL | Kode verifikasi enam digit angka. |
-| expires_at | DATETIME | NOT NULL | Batas waktu berlaku kode OTP (10 menit). |
-| is_used | BOOLEAN | DEFAULT FALSE | Penanda apakah kode sudah dipakai. |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu pembuatan kode OTP. |
+| Nama Kolom   | Tipe Data             | Kunci / Aturan            | Keterangan                                |
+| ------------ | --------------------- | ------------------------- | ----------------------------------------- |
+| id           | INT                   | PK, AUTO_INCREMENT        | Nomor urut permintaan OTP.                |
+| email        | VARCHAR(150)          | INDEX, NOT NULL           | Email akun yang meminta reset kata sandi. |
+| account_type | ENUM('user', 'admin') | DEFAULT 'user'            | Jenis akun pemohon OTP.                   |
+| otp_code     | VARCHAR(6)            | INDEX, NOT NULL           | Kode verifikasi enam digit angka.         |
+| expires_at   | DATETIME              | NOT NULL                  | Batas waktu berlaku kode OTP (10 menit).  |
+| is_used      | BOOLEAN               | DEFAULT FALSE             | Penanda apakah kode sudah dipakai.        |
+| created_at   | TIMESTAMP             | DEFAULT CURRENT_TIMESTAMP | Waktu pembuatan kode OTP.                 |
 
 #### B. *Database* user_db
 
@@ -469,24 +468,24 @@ Tabel users pada user_db menyimpan data fisik dan demografi pasien. Nilai AUTO_I
 
 **Tabel 2.10 Struktur Tabel users pada user_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT (100000) | Nomor identitas pasien (selaras dengan auth_db untuk akun *mobile*). |
-| name | VARCHAR(150) | NOT NULL | Nama lengkap pasien. |
-| email | VARCHAR(150) | UNIQUE, NOT NULL | Alamat email pasien. |
-| phone | VARCHAR(30) | NULL | Nomor telepon pasien. |
-| gender | ENUM('Male', 'Female') | INDEX, NULL | Jenis kelamin pasien. |
-| birth_date | DATE | NULL | Tanggal lahir pasien. |
-| age | INT | NULL | Usia pasien dalam tahun. |
-| height | DECIMAL(5,2) | NULL | Tinggi badan dalam sentimeter (cm). |
-| weight | DECIMAL(5,2) | NULL | Berat badan dalam kilogram (kg). |
-| address | TEXT | NULL | Alamat tempat tinggal. |
-| family_history_with_overweight | BOOLEAN | DEFAULT FALSE | Riwayat kelebihan berat badan pada keluarga. |
-| smoke | BOOLEAN | DEFAULT FALSE | Kebiasaan merokok pasien. |
-| status | ENUM('active', 'inactive') | INDEX, DEFAULT 'active' | Status aktif data pasien. |
-| deleted_at | DATETIME | INDEX, NULL | Waktu penghapusan sementara (*soft-delete*). |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu pembuatan profil. |
-| updated_at | TIMESTAMP | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan profil terakhir. |
+| Nama Kolom                     | Tipe Data                  | Kunci / Aturan              | Keterangan                                                             |
+| ------------------------------ | -------------------------- | --------------------------- | ---------------------------------------------------------------------- |
+| id                             | INT                        | PK, AUTO_INCREMENT (100000) | Nomor identitas pasien (selaras dengan auth_db untuk akun *mobile*). |
+| name                           | VARCHAR(150)               | NOT NULL                    | Nama lengkap pasien.                                                   |
+| email                          | VARCHAR(150)               | UNIQUE, NOT NULL            | Alamat email pasien.                                                   |
+| phone                          | VARCHAR(30)                | NULL                        | Nomor telepon pasien.                                                  |
+| gender                         | ENUM('Male', 'Female')     | INDEX, NULL                 | Jenis kelamin pasien.                                                  |
+| birth_date                     | DATE                       | NULL                        | Tanggal lahir pasien.                                                  |
+| age                            | INT                        | NULL                        | Usia pasien dalam tahun.                                               |
+| height                         | DECIMAL(5,2)               | NULL                        | Tinggi badan dalam sentimeter (cm).                                    |
+| weight                         | DECIMAL(5,2)               | NULL                        | Berat badan dalam kilogram (kg).                                       |
+| address                        | TEXT                       | NULL                        | Alamat tempat tinggal.                                                 |
+| family_history_with_overweight | BOOLEAN                    | DEFAULT FALSE               | Riwayat kelebihan berat badan pada keluarga.                           |
+| smoke                          | BOOLEAN                    | DEFAULT FALSE               | Kebiasaan merokok pasien.                                              |
+| status                         | ENUM('active', 'inactive') | INDEX, DEFAULT 'active'     | Status aktif data pasien.                                              |
+| deleted_at                     | DATETIME                   | INDEX, NULL                 | Waktu penghapusan sementara (*soft-delete*).                         |
+| created_at                     | TIMESTAMP                  | DEFAULT CURRENT_TIMESTAMP   | Waktu pembuatan profil.                                                |
+| updated_at                     | TIMESTAMP                  | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan profil terakhir.                                       |
 
 #### C. *Database* assessment_db
 
@@ -494,62 +493,62 @@ Tiga tabel di dalam assessment_db dipakai untuk menyimpan siklus 14 hari, catata
 
 **Tabel 2.11 Struktur Tabel assessment_cycles pada assessment_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor identitas siklus pemantauan. |
-| user_id | INT | INDEX, NOT NULL | Acuan logis ke ID pasien pada user_db. |
-| cycle_number | INT | UNIQUE (user_id, cycle_number) | Nomor urut siklus milik pasien (1, 2, dst.). |
-| start_date | DATE | NOT NULL | Tanggal mulai siklus 14 hari. |
-| end_date | DATE | NOT NULL | Tanggal berakhir siklus 14 hari. |
-| status | ENUM('in_progress', 'completed', 'expired') | DEFAULT 'in_progress' | Status berjalannya siklus. |
-| completion_rate | DECIMAL(5,2) | DEFAULT 0.00 | Persentase keterisian catatan harian dari 14 hari. |
-| aggregated_features | JSON | NULL | Hasil rata-rata dan modus fitur kebiasaan selama siklus. |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu pembuatan siklus. |
-| updated_at | TIMESTAMP | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan siklus terakhir. |
+| Nama Kolom          | Tipe Data                                   | Kunci / Aturan                 | Keterangan                                               |
+| ------------------- | ------------------------------------------- | ------------------------------ | -------------------------------------------------------- |
+| id                  | INT                                         | PK, AUTO_INCREMENT             | Nomor identitas siklus pemantauan.                       |
+| user_id             | INT                                         | INDEX, NOT NULL                | Acuan logis ke ID pasien pada user_db.                   |
+| cycle_number        | INT                                         | UNIQUE (user_id, cycle_number) | Nomor urut siklus milik pasien (1, 2, dst.).             |
+| start_date          | DATE                                        | NOT NULL                       | Tanggal mulai siklus 14 hari.                            |
+| end_date            | DATE                                        | NOT NULL                       | Tanggal berakhir siklus 14 hari.                         |
+| status              | ENUM('in_progress', 'completed', 'expired') | DEFAULT 'in_progress'          | Status berjalannya siklus.                               |
+| completion_rate     | DECIMAL(5,2)                                | DEFAULT 0.00                   | Persentase keterisian catatan harian dari 14 hari.       |
+| aggregated_features | JSON                                        | NULL                           | Hasil rata-rata dan modus fitur kebiasaan selama siklus. |
+| created_at          | TIMESTAMP                                   | DEFAULT CURRENT_TIMESTAMP      | Waktu pembuatan siklus.                                  |
+| updated_at          | TIMESTAMP                                   | ON UPDATE CURRENT_TIMESTAMP    | Waktu pembaruan siklus terakhir.                         |
 
 **Tabel 2.12 Struktur Tabel daily_logs pada assessment_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor identitas catatan harian. |
-| cycle_id | INT | FK (assessment_cycles.id) | Relasi ke siklus tempat catatan berada. |
-| user_id | INT | NOT NULL | Acuan logis ID pasien pemilik catatan. |
-| log_date | DATE | UNIQUE (user_id, cycle_id, log_date) | Tanggal pencatatan harian. |
-| day_number | INT | NOT NULL | Urutan hari ke-1 sampai ke-14 dalam siklus. |
-| faf | INT | DEFAULT 0 | Skala frekuensi aktivitas fisik (0 sampai 3). |
-| tue | INT | DEFAULT 0 | Skala durasi pemakaian layar (0 sampai 2). |
-| fcvc | INT | DEFAULT 1 | Skala frekuensi konsumsi sayur (1 sampai 3). |
-| ncp | INT | DEFAULT 3 | Jumlah makan utama per hari (1 sampai 4). |
-| favc | BOOLEAN | DEFAULT FALSE | Kebiasaan mengonsumsi makanan tinggi kalori. |
-| ch2o | DECIMAL(3,1) | DEFAULT 1.5 | Jumlah konsumsi air minum harian dalam liter. |
-| caec | ENUM('no', 'Sometimes', 'Frequently', 'Always') | DEFAULT 'Sometimes' | Kebiasaan makan camilan di sela waktu makan. |
-| scc | BOOLEAN | DEFAULT FALSE | Kebiasaan memantau asupan kalori harian. |
-| calc | ENUM('no', 'Sometimes', 'Frequently', 'Always') | DEFAULT 'no' | Frekuensi konsumsi minuman beralkohol. |
-| mtrans | ENUM('Automobile', 'Motorbike', 'Bike', 'Public_Transportation', 'Walking') | DEFAULT 'Public_Transportation' | Moda transportasi utama harian. |
-| notes | TEXT | NULL | Catatan tambahan pengguna. |
-| deleted_at | DATETIME | NULL | Waktu penghapusan sementara (*soft-delete*). |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu pencatatan dibuat. |
-| updated_at | TIMESTAMP | ON UPDATE CURRENT_TIMESTAMP | Waktu pencatatan diperbarui. |
+| Nama Kolom | Tipe Data                                                                   | Kunci / Aturan                       | Keterangan                                     |
+| ---------- | --------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------- |
+| id         | INT                                                                         | PK, AUTO_INCREMENT                   | Nomor identitas catatan harian.                |
+| cycle_id   | INT                                                                         | FK (assessment_cycles.id)            | Relasi ke siklus tempat catatan berada.        |
+| user_id    | INT                                                                         | NOT NULL                             | Acuan logis ID pasien pemilik catatan.         |
+| log_date   | DATE                                                                        | UNIQUE (user_id, cycle_id, log_date) | Tanggal pencatatan harian.                     |
+| day_number | INT                                                                         | NOT NULL                             | Urutan hari ke-1 sampai ke-14 dalam siklus.    |
+| faf        | INT                                                                         | DEFAULT 0                            | Skala frekuensi aktivitas fisik (0 sampai 3).  |
+| tue        | INT                                                                         | DEFAULT 0                            | Skala durasi pemakaian layar (0 sampai 2).     |
+| fcvc       | INT                                                                         | DEFAULT 1                            | Skala frekuensi konsumsi sayur (1 sampai 3).   |
+| ncp        | INT                                                                         | DEFAULT 3                            | Jumlah makan utama per hari (1 sampai 4).      |
+| favc       | BOOLEAN                                                                     | DEFAULT FALSE                        | Kebiasaan mengonsumsi makanan tinggi kalori.   |
+| ch2o       | DECIMAL(3,1)                                                                | DEFAULT 1.5                          | Jumlah konsumsi air minum harian dalam liter.  |
+| caec       | ENUM('no', 'Sometimes', 'Frequently', 'Always')                             | DEFAULT 'Sometimes'                  | Kebiasaan makan camilan di sela waktu makan.   |
+| scc        | BOOLEAN                                                                     | DEFAULT FALSE                        | Kebiasaan memantau asupan kalori harian.       |
+| calc       | ENUM('no', 'Sometimes', 'Frequently', 'Always')                             | DEFAULT 'no'                         | Frekuensi konsumsi minuman beralkohol.         |
+| mtrans     | ENUM('Automobile', 'Motorbike', 'Bike', 'Public_Transportation', 'Walking') | DEFAULT 'Public_Transportation'      | Moda transportasi utama harian.                |
+| notes      | TEXT                                                                        | NULL                                 | Catatan tambahan pengguna.                     |
+| deleted_at | DATETIME                                                                    | NULL                                 | Waktu penghapusan sementara (*soft-delete*). |
+| created_at | TIMESTAMP                                                                   | DEFAULT CURRENT_TIMESTAMP            | Waktu pencatatan dibuat.                       |
+| updated_at | TIMESTAMP                                                                   | ON UPDATE CURRENT_TIMESTAMP          | Waktu pencatatan diperbarui.                   |
 
 **Tabel 2.13 Struktur Tabel assessments pada assessment_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor identitas hasil asesmen. |
-| cycle_id | INT | FK (assessment_cycles.id) | Relasi ke siklus pemantauan yang dianalisis. |
-| user_id | INT | INDEX, NOT NULL | Acuan logis ID pasien pada user_db. |
-| bmi | DECIMAL(5,2) | NULL | Nilai *Body Mass Index* (kosong jika mode *lifestyle-only*). |
-| obesity_class | ENUM (7 kelas NObeyesdad) | INDEX, NOT NULL | Kelas obesitas utama hasil klasifikasi. |
-| probability_scores | JSON | NOT NULL | Skor peluang untuk masing-masing dari tujuh kelas. |
-| risk_level | ENUM('Low', 'Moderate', 'High', 'Critical') | INDEX, DEFAULT 'Low' | Tingkat risiko hasil pemetaan kelas obesitas. |
-| recommendations | JSON | NULL | Daftar rekomendasi gaya hidup berbasis aturan. |
-| lifestyle_prediction | JSON | NULL | Hasil prediksi khusus model Skenario B (*lifestyle-only*). |
-| shap_factors | JSON | NULL | Lima faktor kebiasaan paling berpengaruh dari SHAP. |
-| model_version | VARCHAR(50) | DEFAULT 'manual' | Penanda versi model *Random Forest* yang digunakan. |
-| assessment_date | DATE | INDEX, NOT NULL | Tanggal pelaksanaan asesmen. |
-| deleted_at | DATETIME | NULL | Waktu penghapusan sementara (*soft-delete*). |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu penyimpanan asesmen. |
-| updated_at | TIMESTAMP | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan asesmen. |
+| Nama Kolom           | Tipe Data                                   | Kunci / Aturan              | Keterangan                                                       |
+| -------------------- | ------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
+| id                   | INT                                         | PK, AUTO_INCREMENT          | Nomor identitas hasil asesmen.                                   |
+| cycle_id             | INT                                         | FK (assessment_cycles.id)   | Relasi ke siklus pemantauan yang dianalisis.                     |
+| user_id              | INT                                         | INDEX, NOT NULL             | Acuan logis ID pasien pada user_db.                              |
+| bmi                  | DECIMAL(5,2)                                | NULL                        | Nilai *Body Mass Index* (kosong jika mode *lifestyle-only*). |
+| obesity_class        | ENUM (7 kelas NObeyesdad)                   | INDEX, NOT NULL             | Kelas obesitas utama hasil klasifikasi.                          |
+| probability_scores   | JSON                                        | NOT NULL                    | Skor peluang untuk masing-masing dari tujuh kelas.               |
+| risk_level           | ENUM('Low', 'Moderate', 'High', 'Critical') | INDEX, DEFAULT 'Low'        | Tingkat risiko hasil pemetaan kelas obesitas.                    |
+| recommendations      | JSON                                        | NULL                        | Daftar rekomendasi gaya hidup berbasis aturan.                   |
+| lifestyle_prediction | JSON                                        | NULL                        | Hasil prediksi khusus model Skenario B (*lifestyle-only*).     |
+| shap_factors         | JSON                                        | NULL                        | Lima faktor kebiasaan paling berpengaruh dari SHAP.              |
+| model_version        | VARCHAR(50)                                 | DEFAULT 'manual'            | Penanda versi model *Random Forest* yang digunakan.            |
+| assessment_date      | DATE                                        | INDEX, NOT NULL             | Tanggal pelaksanaan asesmen.                                     |
+| deleted_at           | DATETIME                                    | NULL                        | Waktu penghapusan sementara (*soft-delete*).                   |
+| created_at           | TIMESTAMP                                   | DEFAULT CURRENT_TIMESTAMP   | Waktu penyimpanan asesmen.                                       |
+| updated_at           | TIMESTAMP                                   | ON UPDATE CURRENT_TIMESTAMP | Waktu pembaruan asesmen.                                         |
 
 #### D. *Database* admin_db
 
@@ -557,29 +556,29 @@ Dua tabel pada admin_db digunakan oleh admin-service untuk menyimpan catatan eva
 
 **Tabel 2.14 Struktur Tabel admin_evaluations pada admin_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor identitas evaluasi klinis. |
-| assessment_id | VARCHAR(255) | NOT NULL | Acuan logis ID asesmen pasien (bernilai '0' bila evaluasi umum). |
-| user_id | VARCHAR(255) | NOT NULL | Acuan logis ID pasien yang dievaluasi. |
-| admin_id | VARCHAR(255) | NOT NULL | Acuan logis ID admin pemberi evaluasi. |
-| admin_name | VARCHAR(255) | NOT NULL | Nama admin atau tenaga kesehatan yang mengevaluasi. |
-| evaluation_notes | TEXT | NULL | Catatan pengamatan klinis terhadap kondisi pasien. |
-| clinical_recommendation | TEXT | NULL | Saran tindak lanjut klinis untuk pasien. |
-| adjusted_risk_level | VARCHAR(255) | NULL | Tingkat risiko hasil penyesuaian klinis oleh admin. |
-| created_at | DATETIME | NOT NULL | Waktu evaluasi disimpan (*append-only*). |
-| updated_at | DATETIME | NOT NULL | Waktu pencatatan baris oleh Sequelize. |
+| Nama Kolom              | Tipe Data    | Kunci / Aturan     | Keterangan                                                       |
+| ----------------------- | ------------ | ------------------ | ---------------------------------------------------------------- |
+| id                      | INT          | PK, AUTO_INCREMENT | Nomor identitas evaluasi klinis.                                 |
+| assessment_id           | VARCHAR(255) | NOT NULL           | Acuan logis ID asesmen pasien (bernilai '0' bila evaluasi umum). |
+| user_id                 | VARCHAR(255) | NOT NULL           | Acuan logis ID pasien yang dievaluasi.                           |
+| admin_id                | VARCHAR(255) | NOT NULL           | Acuan logis ID admin pemberi evaluasi.                           |
+| admin_name              | VARCHAR(255) | NOT NULL           | Nama admin atau tenaga kesehatan yang mengevaluasi.              |
+| evaluation_notes        | TEXT         | NULL               | Catatan pengamatan klinis terhadap kondisi pasien.               |
+| clinical_recommendation | TEXT         | NULL               | Saran tindak lanjut klinis untuk pasien.                         |
+| adjusted_risk_level     | VARCHAR(255) | NULL               | Tingkat risiko hasil penyesuaian klinis oleh admin.              |
+| created_at              | DATETIME     | NOT NULL           | Waktu evaluasi disimpan (*append-only*).                       |
+| updated_at              | DATETIME     | NOT NULL           | Waktu pencatatan baris oleh Sequelize.                           |
 
 **Tabel 2.15 Struktur Tabel system_configurations pada admin_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor identitas baris konfigurasi. |
-| config_key | VARCHAR(255) | UNIQUE, NOT NULL | Nama kunci pengaturan, misalnya ambang batas BMI. |
-| config_value | JSON | NOT NULL | Nilai pengaturan dalam bentuk objek JSON. |
-| description | TEXT | NULL | Penjelasan fungsi pengaturan. |
-| last_modified_by | VARCHAR(255) | NOT NULL | Nama atau identitas admin terakhir yang mengubah nilai. |
-| updated_at | DATETIME | NOT NULL | Waktu perubahan terakhir konfigurasi. |
+| Nama Kolom       | Tipe Data    | Kunci / Aturan     | Keterangan                                              |
+| ---------------- | ------------ | ------------------ | ------------------------------------------------------- |
+| id               | INT          | PK, AUTO_INCREMENT | Nomor identitas baris konfigurasi.                      |
+| config_key       | VARCHAR(255) | UNIQUE, NOT NULL   | Nama kunci pengaturan, misalnya ambang batas BMI.       |
+| config_value     | JSON         | NOT NULL           | Nilai pengaturan dalam bentuk objek JSON.               |
+| description      | TEXT         | NULL               | Penjelasan fungsi pengaturan.                           |
+| last_modified_by | VARCHAR(255) | NOT NULL           | Nama atau identitas admin terakhir yang mengubah nilai. |
+| updated_at       | DATETIME     | NOT NULL           | Waktu perubahan terakhir konfigurasi.                   |
 
 #### E. *Database* audit_db
 
@@ -587,19 +586,19 @@ Dua tabel pada admin_db digunakan oleh admin-service untuk menyimpan catatan eva
 
 **Tabel 2.16 Struktur Tabel audit_logs pada audit_db**
 
-| Nama Kolom | Tipe Data | Kunci / Aturan | Keterangan |
-|---|---|---|---|
-| id | INT | PK, AUTO_INCREMENT | Nomor urut catatan audit. |
-| admin_id | INT | NULL | Acuan logis ID admin pelaku aksi. |
-| admin_name | VARCHAR(150) | NULL | Nama admin yang tercatat pada saat aksi dilakukan. |
-| admin_email | VARCHAR(150) | NULL | Alamat email admin pelaku aksi. |
-| action | VARCHAR(100) | INDEX, NOT NULL | Kode jenis tindakan, misalnya EVALUATE atau UPDATE_CONFIG. |
-| entity_type | VARCHAR(50) | INDEX, NOT NULL | Jenis objek yang dikenai tindakan, misalnya Assessment. |
-| entity_id | VARCHAR(100) | INDEX, NULL | ID dari data yang dikenai tindakan. |
-| details | JSON | NULL | Rincian tambahan perubahan dalam bentuk JSON. |
-| ip_address | VARCHAR(45) | NULL | Alamat IP pengirim permintaan. |
-| user_agent | VARCHAR(255) | NULL | Informasi *browser* pengelola. |
-| created_at | TIMESTAMP | INDEX, DEFAULT CURRENT_TIMESTAMP | Waktu terekamnya aktivitas. |
+| Nama Kolom  | Tipe Data    | Kunci / Aturan                   | Keterangan                                                 |
+| ----------- | ------------ | -------------------------------- | ---------------------------------------------------------- |
+| id          | INT          | PK, AUTO_INCREMENT               | Nomor urut catatan audit.                                  |
+| admin_id    | INT          | NULL                             | Acuan logis ID admin pelaku aksi.                          |
+| admin_name  | VARCHAR(150) | NULL                             | Nama admin yang tercatat pada saat aksi dilakukan.         |
+| admin_email | VARCHAR(150) | NULL                             | Alamat email admin pelaku aksi.                            |
+| action      | VARCHAR(100) | INDEX, NOT NULL                  | Kode jenis tindakan, misalnya EVALUATE atau UPDATE_CONFIG. |
+| entity_type | VARCHAR(50)  | INDEX, NOT NULL                  | Jenis objek yang dikenai tindakan, misalnya Assessment.    |
+| entity_id   | VARCHAR(100) | INDEX, NULL                      | ID dari data yang dikenai tindakan.                        |
+| details     | JSON         | NULL                             | Rincian tambahan perubahan dalam bentuk JSON.              |
+| ip_address  | VARCHAR(45)  | NULL                             | Alamat IP pengirim permintaan.                             |
+| user_agent  | VARCHAR(255) | NULL                             | Informasi *browser* pengelola.                           |
+| created_at  | TIMESTAMP    | INDEX, DEFAULT CURRENT_TIMESTAMP | Waktu terekamnya aktivitas.                                |
 
 ---
 
@@ -609,22 +608,21 @@ Hubungan antartabel pada ObeSense terbagi ke dalam dua kelompok, yaitu relasi fi
 
 **Tabel 2.17 Ringkasan Relasi Fisik dan Acuan Logis Antar Tabel**
 
-| Tabel Asal | Kolom Kunci | Tabel Tujuan | Kardinalitas | Jenis Hubungan |
-|---|---|---|---|---|
-| assessment_db.assessment_cycles | id → cycle_id | assessment_db.daily_logs | 1 : N | Relasi fisik (*Foreign Key*, ON DELETE CASCADE) |
-| assessment_db.assessment_cycles | id → cycle_id | assessment_db.assessments | 1 : N | Relasi fisik (*Foreign Key*, ON DELETE CASCADE) |
-| auth_db.users | id = id | user_db.users | 1 : 1 | Acuan logis lintas *database* (penyelarasan ID akun *mobile*) |
-| user_db.users | id → user_id | assessment_db.assessment_cycles | 1 : N | Acuan logis lintas *database* (tanpa *Foreign Key*) |
-| user_db.users | id → user_id | assessment_db.assessments | 1 : N | Acuan logis lintas *database* (tanpa *Foreign Key*) |
-| user_db.users | id → user_id | admin_db.admin_evaluations | 1 : N | Acuan logis lintas *database* (tanpa *Foreign Key*) |
-| assessment_db.assessments | id → assessment_id | admin_db.admin_evaluations | 1 : N | Acuan logis lintas *database* (opsional, bernilai '0' jika umum) |
-| auth_db.admins | id → admin_id | admin_db.admin_evaluations | 1 : N | Acuan logis lintas *database* (disertai denormalisasi admin_name) |
-| auth_db.admins | id → admin_id | audit_db.audit_logs | 1 : N | Acuan logis lintas *database* (disertai denormalisasi admin_name & admin_email) |
+| Tabel Asal                      | Kolom Kunci         | Tabel Tujuan                    | Kardinalitas | Jenis Hubungan                                                                    |
+| ------------------------------- | ------------------- | ------------------------------- | ------------ | --------------------------------------------------------------------------------- |
+| assessment_db.assessment_cycles | id → cycle_id      | assessment_db.daily_logs        | 1 : N        | Relasi fisik (*Foreign Key*, ON DELETE CASCADE)                                 |
+| assessment_db.assessment_cycles | id → cycle_id      | assessment_db.assessments       | 1 : N        | Relasi fisik (*Foreign Key*, ON DELETE CASCADE)                                 |
+| auth_db.users                   | id = id             | user_db.users                   | 1 : 1        | Acuan logis lintas *database* (penyelarasan ID akun *mobile*)                 |
+| user_db.users                   | id → user_id       | assessment_db.assessment_cycles | 1 : N        | Acuan logis lintas *database* (tanpa *Foreign Key*)                           |
+| user_db.users                   | id → user_id       | assessment_db.assessments       | 1 : N        | Acuan logis lintas *database* (tanpa *Foreign Key*)                           |
+| user_db.users                   | id → user_id       | admin_db.admin_evaluations      | 1 : N        | Acuan logis lintas *database* (tanpa *Foreign Key*)                           |
+| assessment_db.assessments       | id → assessment_id | admin_db.admin_evaluations      | 1 : N        | Acuan logis lintas *database* (opsional, bernilai '0' jika umum)                |
+| auth_db.admins                  | id → admin_id      | admin_db.admin_evaluations      | 1 : N        | Acuan logis lintas *database* (disertai denormalisasi admin_name)               |
+| auth_db.admins                  | id → admin_id      | audit_db.audit_logs             | 1 : N        | Acuan logis lintas *database* (disertai denormalisasi admin_name & admin_email) |
 
 Relasi fisik memakai *foreign key* hanya terdapat di dalam assessment_db. Satu baris siklus pada tabel assessment_cycles dapat memiliki banyak catatan harian di tabel daily_logs (dibatasi satu catatan per tanggal lewat aturan unik user_id, cycle_id, dan log_date) serta beberapa hasil prediksi di tabel assessments. Keduanya diberi aturan ON DELETE CASCADE pada kolom cycle_id.
 
 Hubungan data antar-*database* diatur langsung dari kode layanan tanpa *foreign key* di MySQL. Saat pengguna *mobile* menyimpan profil lewat PUT /api/users/me, user-service mengambil nomor id dari token JWT milik auth_db.users dan memakainya sebagai id pada user_db.users. Untuk pasien yang ditambahkan admin lewat website, penomoran id otomatis dimulai dari 100000 supaya tidak bertabrakan dengan akun *mobile*. Ketika suatu proses membutuhkan data dari *database* lain, layanan mengambilnya lewat pemanggilan HTTP, contohnya saat assessment-service meminta data tinggi dan berat badan ke user-service berdasarkan user_id. Khusus pada tabel admin_evaluations dan audit_logs, kolom admin_name (dan admin_email pada audit_logs) ikut disimpan bersama admin_id supaya nama penilai bisa langsung ditampilkan dari *database* lokal masing-masing.
-
 
 ---
 
@@ -638,51 +636,51 @@ Rincian seluruh *endpoint* yang tersedia pada sistem, beserta metode HTTP, layan
 
 **Tabel 2.18 Daftar *Endpoint* API pada Sistem ObeSense**
 
-| Metode | Alamat *Endpoint* | Layanan Tujuan | Hak Akses | Kegunaan |
-|---|---|---|---|---|
-| GET | /health | gateway | Publik | Mengecek status aktif API *Gateway* dan daftar rute. |
-| POST | /api/auth/register | auth-service | Publik | Mendaftarkan akun pengguna *mobile* baru. |
-| POST | /api/auth/login | auth-service | Publik | Masuk akun pengguna *mobile* dan memperoleh token JWT. |
-| POST | /api/auth/admin/login | auth-service | Publik | Masuk akun pengelola website dan memperoleh token JWT. |
-| POST | /api/auth/forgot-password/request-otp | auth-service | Publik | Meminta kode OTP enam digit untuk reset kata sandi. |
-| POST | /api/auth/forgot-password/verify-otp | auth-service | Publik | Memeriksa kecocokan dan masa berlaku kode OTP. |
-| POST | /api/auth/forgot-password/reset-password | auth-service | Publik | Mengganti kata sandi baru menggunakan kode OTP valid. |
-| GET | /api/auth/me | auth-service | User, Admin | Mengambil data akun yang sedang masuk. |
-| PUT | /api/auth/profile | auth-service | User, Admin | Memperbarui nama dan email akun yang sedang masuk. |
-| PUT | /api/auth/change-password | auth-service | User, Admin | Mengubah kata sandi akun menggunakan sandi lama. |
-| GET | /api/auth/admins | auth-service | *Super Admin* | Menampilkan daftar seluruh akun pengelola website. |
-| POST | /api/auth/admins | auth-service | *Super Admin* | Menambahkan akun admin baru. |
-| PUT | /api/auth/admins/:id | auth-service | *Super Admin* | Mengubah data atau status aktif akun admin. |
-| POST | /api/auth/admins/:id/reset-password | auth-service | *Super Admin* | Mengatur ulang kata sandi akun admin tertentu. |
-| GET | /api/users/me | user-service | User | Mengambil profil fisik pengguna *mobile* yang sedang masuk. |
-| PUT | /api/users/me | user-service | User | Membuat atau memperbarui profil fisik pengguna *mobile*. |
-| GET | /api/users | user-service | Admin | Menampilkan daftar seluruh pasien beserta pencarian/filter. |
-| GET | /api/users/:id | user-service | Admin | Mengambil rincian profil fisik satu pasien berdasarkan ID. |
-| POST | /api/users | user-service | Admin | Menambahkan data pasien baru dari website. |
-| PUT | /api/users/:id | user-service | Admin | Memperbarui data profil pasien tertentu. |
-| DELETE | /api/users/:id | user-service | Admin | Menonaktifkan sementara data pasien (*soft-delete*). |
-| POST | /api/users/:id/restore | user-service | Admin | Memulihkan kembali data pasien yang terhapus sementara. |
-| DELETE | /api/users/:id/permanent | user-service | Admin | Menghapus data pasien secara permanen dari user_db. |
-| GET | /api/cycles | assessment-service | User, Admin | Menampilkan daftar siklus pemantauan 14 hari. |
-| POST | /api/cycles | assessment-service | User, Admin | Membuka siklus pemantauan 14 hari baru. |
-| GET | /api/cycles/current | assessment-service | User, Admin | Mengambil siklus pemantauan yang sedang berjalan. |
-| DELETE | /api/cycles/purge-user/:userId | assessment-service | Admin | Menghapus seluruh data siklus, log harian, dan asesmen milik pasien tertentu. |
-| GET | /api/cycles/daily-logs | assessment-service | User, Admin | Menampilkan daftar catatan kebiasaan harian pada siklus. |
-| POST | /api/cycles/daily-logs | assessment-service | User, Admin | Menyimpan catatan kebiasaan harian dan memperbarui agregasi siklus. |
-| PUT | /api/cycles/daily-logs/:id | assessment-service | User, Admin | Mengubah isi catatan kebiasaan harian tertentu. |
-| DELETE | /api/cycles/daily-logs/:id | assessment-service | User, Admin | Menghapus sementara satu catatan harian (*soft-delete*). |
-| GET | /api/assessments | assessment-service | User, Admin | Menampilkan daftar riwayat hasil asesmen risiko obesitas. |
-| GET | /api/assessments/:id | assessment-service | User, Admin | Mengambil rincian satu hasil asesmen berdasarkan ID. |
-| POST | /api/assessments | assessment-service | User, Admin | Menyimpan hasil asesmen secara manual. |
-| POST | /api/assessments/predict | assessment-service | User, Admin | Menjalankan prediksi model *Random Forest* dari data siklus dan profil. |
-| GET | /api/evaluations | admin-service | User, Admin | Menampilkan daftar riwayat evaluasi klinis. |
-| POST | /api/evaluations | admin-service | Admin | Menyimpan catatan evaluasi klinis baru (*append-only*). |
-| GET | /api/configurations | admin-service | User, Admin | Mengambil daftar parameter pengaturan sistem. |
-| PUT | /api/configurations/:config_key | admin-service | *Super Admin* | Memperbarui nilai pengaturan sistem berdasarkan kuncinya. |
-| GET | /api/audit | audit-service | Admin | Menampilkan riwayat jejak aktivitas admin. |
-| POST | /api/audit | audit-service | Admin | Mencatat aktivitas baru ke tabel audit_logs. |
-| GET | /api/predict/metadata | prediction-service | Publik / Admin | Mengambil metrik eksperimen model, *feature importance*, dan korelasi. |
-| POST | /api/predict | prediction-service | Internal / Admin | Menjalankan inferensi langsung pada layanan Python Flask. |
+| Metode | Alamat *Endpoint*                      | Layanan Tujuan     | Hak Akses        | Kegunaan                                                                      |
+| ------ | ---------------------------------------- | ------------------ | ---------------- | ----------------------------------------------------------------------------- |
+| GET    | /health                                  | gateway            | Publik           | Mengecek status aktif API *Gateway* dan daftar rute.                        |
+| POST   | /api/auth/register                       | auth-service       | Publik           | Mendaftarkan akun pengguna *mobile* baru.                                   |
+| POST   | /api/auth/login                          | auth-service       | Publik           | Masuk akun pengguna *mobile* dan memperoleh token JWT.                      |
+| POST   | /api/auth/admin/login                    | auth-service       | Publik           | Masuk akun pengelola website dan memperoleh token JWT.                        |
+| POST   | /api/auth/forgot-password/request-otp    | auth-service       | Publik           | Meminta kode OTP enam digit untuk reset kata sandi.                           |
+| POST   | /api/auth/forgot-password/verify-otp     | auth-service       | Publik           | Memeriksa kecocokan dan masa berlaku kode OTP.                                |
+| POST   | /api/auth/forgot-password/reset-password | auth-service       | Publik           | Mengganti kata sandi baru menggunakan kode OTP valid.                         |
+| GET    | /api/auth/me                             | auth-service       | User, Admin      | Mengambil data akun yang sedang masuk.                                        |
+| PUT    | /api/auth/profile                        | auth-service       | User, Admin      | Memperbarui nama dan email akun yang sedang masuk.                            |
+| PUT    | /api/auth/change-password                | auth-service       | User, Admin      | Mengubah kata sandi akun menggunakan sandi lama.                              |
+| GET    | /api/auth/admins                         | auth-service       | *Super Admin*  | Menampilkan daftar seluruh akun pengelola website.                            |
+| POST   | /api/auth/admins                         | auth-service       | *Super Admin*  | Menambahkan akun admin baru.                                                  |
+| PUT    | /api/auth/admins/:id                     | auth-service       | *Super Admin*  | Mengubah data atau status aktif akun admin.                                   |
+| POST   | /api/auth/admins/:id/reset-password      | auth-service       | *Super Admin*  | Mengatur ulang kata sandi akun admin tertentu.                                |
+| GET    | /api/users/me                            | user-service       | User             | Mengambil profil fisik pengguna *mobile* yang sedang masuk.                 |
+| PUT    | /api/users/me                            | user-service       | User             | Membuat atau memperbarui profil fisik pengguna *mobile*.                    |
+| GET    | /api/users                               | user-service       | Admin            | Menampilkan daftar seluruh pasien beserta pencarian/filter.                   |
+| GET    | /api/users/:id                           | user-service       | Admin            | Mengambil rincian profil fisik satu pasien berdasarkan ID.                    |
+| POST   | /api/users                               | user-service       | Admin            | Menambahkan data pasien baru dari website.                                    |
+| PUT    | /api/users/:id                           | user-service       | Admin            | Memperbarui data profil pasien tertentu.                                      |
+| DELETE | /api/users/:id                           | user-service       | Admin            | Menonaktifkan sementara data pasien (*soft-delete*).                        |
+| POST   | /api/users/:id/restore                   | user-service       | Admin            | Memulihkan kembali data pasien yang terhapus sementara.                       |
+| DELETE | /api/users/:id/permanent                 | user-service       | Admin            | Menghapus data pasien secara permanen dari user_db.                           |
+| GET    | /api/cycles                              | assessment-service | User, Admin      | Menampilkan daftar siklus pemantauan 14 hari.                                 |
+| POST   | /api/cycles                              | assessment-service | User, Admin      | Membuka siklus pemantauan 14 hari baru.                                       |
+| GET    | /api/cycles/current                      | assessment-service | User, Admin      | Mengambil siklus pemantauan yang sedang berjalan.                             |
+| DELETE | /api/cycles/purge-user/:userId           | assessment-service | Admin            | Menghapus seluruh data siklus, log harian, dan asesmen milik pasien tertentu. |
+| GET    | /api/cycles/daily-logs                   | assessment-service | User, Admin      | Menampilkan daftar catatan kebiasaan harian pada siklus.                      |
+| POST   | /api/cycles/daily-logs                   | assessment-service | User, Admin      | Menyimpan catatan kebiasaan harian dan memperbarui agregasi siklus.           |
+| PUT    | /api/cycles/daily-logs/:id               | assessment-service | User, Admin      | Mengubah isi catatan kebiasaan harian tertentu.                               |
+| DELETE | /api/cycles/daily-logs/:id               | assessment-service | User, Admin      | Menghapus sementara satu catatan harian (*soft-delete*).                    |
+| GET    | /api/assessments                         | assessment-service | User, Admin      | Menampilkan daftar riwayat hasil asesmen risiko obesitas.                     |
+| GET    | /api/assessments/:id                     | assessment-service | User, Admin      | Mengambil rincian satu hasil asesmen berdasarkan ID.                          |
+| POST   | /api/assessments                         | assessment-service | User, Admin      | Menyimpan hasil asesmen secara manual.                                        |
+| POST   | /api/assessments/predict                 | assessment-service | User, Admin      | Menjalankan prediksi model *Random Forest* dari data siklus dan profil.     |
+| GET    | /api/evaluations                         | admin-service      | User, Admin      | Menampilkan daftar riwayat evaluasi klinis.                                   |
+| POST   | /api/evaluations                         | admin-service      | Admin            | Menyimpan catatan evaluasi klinis baru (*append-only*).                     |
+| GET    | /api/configurations                      | admin-service      | User, Admin      | Mengambil daftar parameter pengaturan sistem.                                 |
+| PUT    | /api/configurations/:config_key          | admin-service      | *Super Admin*  | Memperbarui nilai pengaturan sistem berdasarkan kuncinya.                     |
+| GET    | /api/audit                               | audit-service      | Admin            | Menampilkan riwayat jejak aktivitas admin.                                    |
+| POST   | /api/audit                               | audit-service      | Admin            | Mencatat aktivitas baru ke tabel audit_logs.                                  |
+| GET    | /api/predict/metadata                    | prediction-service | Publik / Admin   | Mengambil metrik eksperimen model, *feature importance*, dan korelasi.      |
+| POST   | /api/predict                             | prediction-service | Internal / Admin | Menjalankan inferensi langsung pada layanan Python Flask.                     |
 
 ---
 
@@ -849,7 +847,6 @@ Prediction-service memproses masukan tersebut pada model Skenario B (14 fitur ga
   }
 }
 ```
-
 
 ---
 

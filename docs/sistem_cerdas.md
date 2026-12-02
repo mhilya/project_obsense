@@ -43,6 +43,10 @@ Kolom target NObeyesdad mengelompokkan kondisi berat badan ke dalam tujuh kelas 
 | 7 | Obesity_Type_III | 40,0 atau lebih | Kritis (*Critical*) | 324 | 15,52% |
 | **Total** | | | | **2.087** | **100,00%** |
 
+![Distribusi 7 Kelas Target dan Sebaran BMI Aktual per Kelas](images/gambar_3_2_distribusi_kelas.png)
+
+**Gambar 3.2 Distribusi 7 Kelas Target Bersih dan Sebaran BMI Aktual terhadap Acuan WHO**
+
 ---
 
 ## 3.2 Prapemrosesan Data (*Data Preprocessing*)
@@ -122,6 +126,16 @@ Dari Tabel 3.4 terlihat beberapa temuan utama:
 1. Pada Skenario A, *Random Forest Tuned* meraih akurasi tertinggi sebesar 96,41% (hanya meleset 15 baris dari 418 data uji), naik dari versi *baseline* yang mencatat 94,02% (25 salah tebak) dan jauh di atas Logistic Regression yang memperoleh 88,76% (47 salah tebak). Nilai validasi silang 5-*fold* sebesar 0,9434 juga berdekatan dengan F1 data uji sebesar 0,9641, menandakan model stabil dan tidak mengalami *overfitting*.
 2. Perbedaan paling mencolok muncul ketika fitur tinggi dan berat badan dilepas pada Skenario B. Akurasi Logistic Regression anjlok ke 58,61% dengan 173 kesalahan tebak karena model linear kesulitan memisahkan tujuh kelas obesitas dari interaksi pola makan dan aktivitas fisik yang sifatnya tidak berbanding lurus. Pada kondisi yang sama, model berbasis pohon keputusan jauh lebih unggul: *Random Forest Baseline* mencapai 86,84% (55 salah tebak) dan *Random Forest Tuned* mencapai 84,69% (F1 0,8478, 64 salah tebak) dengan nilai validasi silang 5-*fold* yang sangat konsisten sebesar 0,8445 berkat pembatasan kedalaman pohon dan fitur (max_depth = 25, max_features = log2).
 
+![Perbandingan Akurasi 6 Percobaan Model Skenario A vs B](images/gambar_3_3_perbandingan_model.png)
+
+**Gambar 3.3 Perbandingan Akurasi Uji Enam Percobaan Model pada Skenario A dan Skenario B**
+
+Untuk melihat sebaran kesalahan prediksi pada tiap kelas secara rinci, matriks kebingungan (*confusion matrix*) dari kedua model *Random Forest Tuned* pada 418 data uji ditampilkan pada Gambar 3.4. Mayoritas kesalahan prediksi hanya bergeser ke kelas yang berdekatan secara ordinal.
+
+![Confusion Matrix 7 Kelas Skenario A dan Skenario B](images/gambar_3_4_confusion_matrix.png)
+
+**Gambar 3.4 *Confusion Matrix* 7 Kelas pada 418 Sampel Uji (Skenario A dan Skenario B)**
+
 Alasan perubahan akurasi antara Skenario A dan Skenario B dapat dilihat lebih jelas dari pembagian bobot pengaruh fitur (*feature importance*) kedua model *Random Forest Tuned*. Karena fitur nominal sempat dipecah menjadi beberapa kolom oleh OneHotEncoder, bobot tiap pecahan kolom dijumlahkan kembali ke nama fitur asalnya di berkas train.py agar perbandingannya setara. Perbandingan bobot fitur kedua skenario disajikan pada Tabel 3.5.
 
 **Tabel 3.5 Perbandingan Bobot *Feature Importance* Skenario A dan Skenario B**
@@ -145,7 +159,11 @@ Alasan perubahan akurasi antara Skenario A dan Skenario B dapat dilihat lebih je
 | 15 | SMOKE (Merokok) | 0,0018 | – | – |
 | 16 | SCC (Pantau Kalori) | 0,0010 | – | – |
 
-Pada Skenario A, sekitar 70% keputusan pohon ditentukan oleh gabungan Weight (46,25%) dan Height (23,94%), sedangkan seluruh fitur pola makan dan aktivitas fisik masing-masing hanya mendapat porsi di bawah 2,5%. Begitu kedua ukuran tubuh tersebut dikeluarkan pada Skenario B, beban keputusan terbagi merata ke fitur perilaku harian, terutama konsumsi sayur FCVC (12,74%), jumlah makan utama NCP (9,56%), aktivitas fisik FAF (9,52%), waktu layar TUE (8,86%), dan konsumsi air CH2O (8,68%) mendampingi usia Age (14,96%).
+Pada Skenario A, sekitar 70% keputusan pohon ditentukan oleh gabungan Weight (46,25%) dan Height (23,94%), sedangkan seluruh fitur pola makan dan aktivitas fisik masing-masing hanya mendapat porsi di bawah 2,5%. Begitu kedua ukuran tubuh tersebut dikeluarkan pada Skenario B, beban keputusan terbagi merata ke fitur perilaku harian, terutama konsumsi sayur FCVC (12,74%), jumlah makan utama NCP (9,56%), aktivitas fisik FAF (9,52%), waktu layar TUE (8,86%), dan konsumsi air CH2O (8,68%) mendampingi usia Age (14,96%). Perbandingan visual sepuluh fitur teratas kedua skenario ditunjukkan pada Gambar 3.5.
+
+![Perbandingan Feature Importance Skenario A dan Skenario B](images/gambar_3_5_feature_importance.png)
+
+**Gambar 3.5 Perbandingan Bobot *Feature Importance* (Top 10 Fitur) Skenario A dan Skenario B**
 
 Selain bobot fitur dari pohon keputusan, sistem juga menghitung korelasi Pearson antara delapan variabel utama terhadap urutan kelas obesitas (diberi kode urut 0 sampai 6) untuk ditampilkan pada halaman analitik web. Hasil perhitungan korelasi tersebut dirangkum pada Tabel 3.6.
 
@@ -161,6 +179,10 @@ Selain bobot fitur dari pohon keputusan, sistem juga menghitung korelasi Pearson
 | CH2O (Konsumsi Air) | +0,13 | Korelasi Lemah | Kebutuhan minum harian cenderung ikut bertambah pada bobot tubuh besar. |
 | TUE (Waktu Layar) | -0,12 | Korelasi Lemah | Berkaitan tidak langsung dengan kebiasaan duduk pasif dan usia muda. |
 | FAF (Aktivitas Fisik) | -0,21 | Protektif | Semakin rutin berolahraga, semakin rendah kecenderungan kelas obesitas. |
+
+![Korelasi Pearson Fitur Utama terhadap Urutan Kelas Obesitas](images/gambar_3_6_korelasi_pearson.png)
+
+**Gambar 3.6 Koefisien Korelasi Pearson (r) Fitur Utama terhadap Urutan Kelas Obesitas**
 
 ---
 
@@ -187,4 +209,8 @@ Di samping penjelasan SHAP, berkas app.py juga menyusun daftar saran praktis men
 
 Apabila seorang pengguna sudah memiliki kebiasaan yang baik sehingga tidak ada satu pun dari delapan syarat di atas yang terpenuhi, sistem akan memberikan satu pesan bawaan, yaitu anjuran untuk mempertahankan pola makan seimbang, kecukupan minum, dan aktivitas fisik rutin saat ini.
 
-Sebagai gambaran alur kerja sistem cerdas dari awal hingga akhir, misalkan seorang pengguna laki-laki berusia 24 tahun dengan tinggi 170 cm (diubah otomatis menjadi 1,70 m) dan berat 90 kg memiliki riwayat keluarga obesitas, tidak merokok, serta hasil agregasi siklus 14 harinya menunjukkan rata-rata olahraga rendah (FAF = 0,5), waktu layar tinggi (TUE = 2,0), sayur sedang (FCVC = 2,0), makan utama 3 kali, sering makan tinggi kalori (FAVC = yes), minum air 1,5 liter, dan sering ngemil (CAEC = Frequently). Layanan menghitung nilai BMI sebesar 31,1 kg/m², menjalankan model Skenario A yang menghasilkan kelas Obesity_Type_I (risiko Tinggi), serta menjalankan model Skenario B untuk melihat proyeksi risiko dari pola hidupnya. Selanjutnya SHAP mengambil lima kebiasaan dengan dampak terbesar dari Skenario B, dan fungsi aturan memeriksa Tabel 3.7 lalu mengeluarkan tujuh saran sekaligus (aturan nomor 1, 2, 3, 4, 5, 6, dan 8) untuk ditampilkan pada layar pengguna.
+Sebagai gambaran alur kerja sistem cerdas dari awal hingga akhir, misalkan seorang pengguna laki-laki berusia 24 tahun dengan tinggi 170 cm (diubah otomatis menjadi 1,70 m) dan berat 90 kg memiliki riwayat keluarga obesitas, tidak merokok, serta hasil agregasi siklus 14 harinya menunjukkan rata-rata olahraga rendah (FAF = 0,5), waktu layar tinggi (TUE = 2,0), sayur sedang (FCVC = 2,0), makan utama 3 kali, sering makan tinggi kalori (FAVC = yes), minum air 1,5 liter, dan sering ngemil (CAEC = Frequently). Layanan menghitung nilai BMI sebesar 31,1 kg/m², menjalankan model Skenario A yang menghasilkan kelas Obesity_Type_I (risiko Tinggi), serta menjalankan model Skenario B untuk melihat proyeksi risiko dari pola hidupnya. Selanjutnya SHAP mengambil lima kebiasaan dengan dampak terbesar dari Skenario B sebagaimana divisualisasikan pada Gambar 3.7, dan fungsi aturan memeriksa Tabel 3.7 lalu mengeluarkan tujuh saran sekaligus (aturan nomor 1, 2, 3, 4, 5, 6, dan 8) untuk ditampilkan pada layar pengguna.
+
+![Penjelasan Lokal SHAP Studi Kasus Subbab 3.5](images/gambar_3_7_shap_studi_kasus.png)
+
+**Gambar 3.7 Visualisasi Kontribusi Nilai SHAP Lokal (5 Faktor Gaya Hidup Teratas) pada Studi Kasus**

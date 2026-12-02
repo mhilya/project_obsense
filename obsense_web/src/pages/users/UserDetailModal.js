@@ -398,11 +398,11 @@ export const UserDetailModal = ({ isOpen, user, onClose, onEdit }) => {
                       <tr className="bg-slate-50 dark:bg-slate-800/50 text-[11px] font-bold uppercase text-slate-500">
                         <th className="px-3 py-2.5">Hari</th>
                         <th className="px-3 py-2.5">Tanggal</th>
-                        <th className="px-3 py-2.5">FAF</th>
-                        <th className="px-3 py-2.5">TUE</th>
-                        <th className="px-3 py-2.5">FCVC</th>
-                        <th className="px-3 py-2.5">FAVC</th>
-                        <th className="px-3 py-2.5">Air (L)</th>
+                        <th className="px-3 py-2.5">FAF (Aktivitas)</th>
+                        <th className="px-3 py-2.5">TUE (Layar)</th>
+                        <th className="px-3 py-2.5">FCVC (Sayur)</th>
+                        <th className="px-3 py-2.5">FAVC (Tinggi Kalori)</th>
+                        <th className="px-3 py-2.5">CH2O (Air)</th>
                         <th className="px-3 py-2.5">Catatan</th>
                       </tr>
                     </thead>
@@ -411,9 +411,15 @@ export const UserDetailModal = ({ isOpen, user, onClose, onEdit }) => {
                         <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30">
                           <td className="px-3 py-2 font-bold">H-{log.day_number}</td>
                           <td className="px-3 py-2">{log.log_date}</td>
-                          <td className="px-3 py-2">Lv {log.faf}</td>
-                          <td className="px-3 py-2">Lv {log.tue}</td>
-                          <td className="px-3 py-2">Lv {log.fcvc}</td>
+                          <td className="px-3 py-2">
+                            Lv {log.faf} ({log.faf === 0 ? 'Tidak Pernah' : log.faf === 1 ? '1-2x/mg' : log.faf === 2 ? '3-4x/mg' : '5+x/mg'})
+                          </td>
+                          <td className="px-3 py-2">
+                            Lv {log.tue} ({log.tue === 0 ? '≤2 jam' : log.tue === 1 ? '3-5 jam' : '>5 jam'})
+                          </td>
+                          <td className="px-3 py-2">
+                            Skala {log.fcvc} ({log.fcvc === 1 ? 'Jarang' : log.fcvc === 2 ? 'Kadang' : 'Selalu'})
+                          </td>
                           <td className="px-3 py-2">{log.favc ? 'Ya' : 'Tidak'}</td>
                           <td className="px-3 py-2">{log.ch2o} L</td>
                           <td className="px-3 py-2 truncate max-w-[120px] text-slate-400">{log.notes || '-'}</td>
